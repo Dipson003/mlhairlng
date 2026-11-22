@@ -2,110 +2,123 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ML Hairline – Quality Wigs, Affordable Luxury</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
 <style>
-:root{--bg:#fff;--soft:#f3f6f4;--card:#fff;--tx:#1a1f1c;--mut:#6b7570;--g:#0a9440;--dk:#0b0d0c;--gold:#e0b43c;--bd:#e4e9e6;--on:#fff}
-:root[data-theme=dark]{--bg:#0e1210;--soft:#171d19;--card:#171d19;--tx:#eef3ef;--mut:#9aa8a0;--g:#18b457;--dk:#050706;--bd:#27302b;--on:#04140a}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1210;--soft:#171d19;--card:#171d19;--tx:#eef3ef;--mut:#9aa8a0;--g:#18b457;--dk:#050706;--bd:#27302b;--on:#04140a}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,sans-serif;padding-bottom:64px}
-button,input,select,textarea{font:inherit;color:inherit}.serif{font-family:Georgia,serif}.mut{color:var(--mut);font-size:13px}
+:root{--bg:#fff;--soft:#f5f7f5;--card:#fff;--tx:#16201a;--mut:#6a756e;--g:#0a9440;--ink:#111;--oi:#fff;--bd:#e6eae7;--gold:#e0b43c;--red:#e0245e;--dk:#0b0d0c}
+:root[data-theme=dark]{--bg:#0d1210;--soft:#161d19;--card:#161d19;--tx:#edf3ef;--mut:#9aa8a0;--g:#1bb85a;--ink:#f2f6f3;--oi:#0d1210;--bd:#26302b;--dk:#050706}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d1210;--soft:#161d19;--card:#161d19;--tx:#edf3ef;--mut:#9aa8a0;--g:#1bb85a;--ink:#f2f6f3;--oi:#0d1210;--bd:#26302b;--dk:#050706}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 'Plus Jakarta Sans',system-ui,sans-serif;padding-bottom:64px;-webkit-font-smoothing:antialiased}
+a{color:inherit}button,input,select,textarea{font:inherit;color:inherit}.serif{font-family:inherit}.mut{color:var(--mut);font-size:13px}h1,h2,h3{letter-spacing:-.02em}
 #pl{position:fixed;inset:0;background:var(--bg);z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .5s,visibility .5s}
 #pl.hide{opacity:0;visibility:hidden}#pl img{width:150px;max-height:150px;object-fit:contain;animation:pulse 1.4s ease-in-out infinite}
 .spin{animation:spin 1.6s linear infinite!important}.fade{animation:fd 1.4s ease-in-out infinite!important}.bounce{animation:bn .9s ease-in-out infinite!important}
-@keyframes pulse{50%{transform:scale(1.07);opacity:.75}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes fd{50%{opacity:.15}}@keyframes bn{50%{transform:translateY(-14px)}}@keyframes slide{from{margin-left:-40%}to{margin-left:100%}}
+@keyframes pulse{50%{transform:scale(1.07);opacity:.75}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes fd{50%{opacity:.15}}@keyframes bn{50%{transform:translateY(-14px)}}@keyframes slide{from{margin-left:-40%}to{margin-left:100%}}@keyframes tkm{to{transform:translateX(-50%)}}@keyframes tup{to{transform:translateY(-50%)}}@keyframes bl{to{transform:translateX(-50%)}}
 .bar{width:120px;height:3px;background:var(--bd);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;width:40%;background:var(--g);animation:slide 1.1s infinite}
-.top{background:var(--dk);color:#fff;text-align:center;padding:7px 12px;font-size:13px}
+.top{background:var(--g);color:#fff;text-align:center;padding:8px 12px;font-size:12.5px;font-weight:600}
 header{position:sticky;top:0;background:var(--bg);z-index:30;border-bottom:1px solid var(--bd)}
-.h1{display:flex;align-items:center;gap:12px;padding:8px 16px;max-width:1200px;margin:auto}
-.lg{width:50px;height:50px;flex-shrink:0;display:block}.lg img{width:100%;height:100%;display:block}
-.sbox{flex:1;position:relative}.sbox input{border-radius:24px;background:var(--soft);padding:10px 16px}
-#sr{position:absolute;top:100%;left:0;right:0;background:var(--card);border:1px solid var(--bd);border-radius:12px;margin-top:4px;display:none;max-height:60vh;overflow:auto;box-shadow:0 8px 24px #0003;z-index:40}
-.ic{display:flex;gap:2px}.ic button,.ic a,.bn a,.bn button{position:relative;background:none;border:0;font-size:20px;cursor:pointer;padding:6px 8px;text-decoration:none;line-height:1;color:var(--tx)}
-.ic i,.bn i{position:absolute;top:0;right:0;background:var(--g);color:#fff;font:700 10px/16px system-ui;min-width:16px;height:16px;border-radius:8px;text-align:center;font-style:normal}
-.h2{background:var(--dk);display:flex;align-items:center;gap:6px}.h2>*{max-width:1200px}
-.bc{position:relative}.bc>button{background:var(--g);color:#fff;border:0;padding:11px 18px;font-weight:700;cursor:pointer}
-#bcm{display:none;position:absolute;top:100%;left:0;min-width:230px;background:var(--card);border:1px solid var(--bd);box-shadow:0 8px 24px #0003}#bcm.open{display:block}
-#bcm a{display:block;padding:11px 16px;cursor:pointer;border-bottom:1px solid var(--bd)}
-nav{display:flex;margin-left:8px}nav a{padding:11px 14px;text-decoration:none;color:#d9e2dc;font-size:14px;font-weight:600}nav a.on{color:var(--gold)}
+.h1{display:flex;align-items:center;gap:6px;padding:6px 14px;max-width:1240px;margin:auto}
+.lg{width:54px;height:54px;flex-shrink:0;display:block}.lg img{width:100%;height:100%;display:block;object-fit:contain}
+.dn{display:none;margin:0 auto;gap:4px}.dn a{padding:8px 16px;text-decoration:none;font-weight:600;font-size:14px;border-radius:999px}.dn a.on,.dn a:hover{color:var(--g)}
+.ic{display:flex;gap:0}.ib,.ic button,.ic a{position:relative;background:none;border:0;font-size:20px;cursor:pointer;padding:8px;line-height:1;text-decoration:none;color:var(--tx)}
+.ic i,.bn i{position:absolute;top:0;right:0;background:var(--g);color:#fff;font:700 10px/16px 'Plus Jakarta Sans',sans-serif;min-width:16px;height:16px;border-radius:8px;text-align:center;font-style:normal}
+@media(max-width:899px){.lg{margin:0 auto}}@media(min-width:900px){.mb{display:none}.dn{display:flex}}
+.sbox{display:none;max-width:1240px;margin:0 auto;padding:0 14px 10px;position:relative}.sbox.open{display:block}.sbox input{border-radius:999px;background:var(--soft);padding:11px 18px;border-color:transparent}
+#sr{position:absolute;top:100%;left:14px;right:14px;background:var(--card);border:1px solid var(--bd);border-radius:14px;margin-top:2px;display:none;max-height:60vh;overflow:auto;box-shadow:0 10px 30px #0003;z-index:40}
+.dw{position:fixed;inset:0;background:#0007;z-index:70;display:none}.dw.open{display:block}.dwp{width:86%;max-width:340px;height:100%;background:var(--bg);overflow:auto}
+.dwp>input{border-radius:0;border:0;border-bottom:1px solid var(--bd);padding:16px}.dwt{display:grid;grid-template-columns:1fr 1fr}.dwt button{background:var(--soft);border:0;padding:14px;font-weight:700;font-size:13px;cursor:pointer;border-bottom:3px solid transparent}.dwt button.on{background:var(--bg);border-bottom-color:var(--g)}
+#dwb a{display:block;padding:15px 18px;border-bottom:1px solid var(--bd);font-weight:600;font-size:14px;text-transform:uppercase;text-decoration:none;cursor:pointer}
 .bn{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--bd);display:flex;z-index:30;padding-bottom:env(safe-area-inset-bottom,0px)}
-.bn a,.bn button{flex:1;font-size:19px;display:flex;flex-direction:column;align-items:center;gap:2px}.bn span{font-size:11px;color:var(--mut)}.bn i{right:calc(50% - 22px);top:2px}
-@media(min-width:800px){.bn{display:none}body{padding-bottom:0}}@media(max-width:700px){nav{display:none}}
-main{max-width:1200px;margin:0 auto;padding:16px;min-height:60vh}
-.hero{background:linear-gradient(120deg,#050706 45%,#0a9440);color:#fff;border-radius:14px;padding:30px 22px;display:flex;align-items:center;justify-content:space-between;gap:14px}
-.hero h1{margin:4px 0 8px;font-size:32px;line-height:1.1}.hero p{margin:0 0 16px;opacity:.9}.hero small{letter-spacing:3px;color:var(--gold)}.hl{width:110px;height:110px;flex-shrink:0}
-.slider{position:relative;border-radius:14px;overflow:hidden;background:#050706;height:470px;touch-action:pan-y}
+.bn a,.bn button{position:relative;flex:1;background:none;border:0;font-size:19px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;cursor:pointer;text-decoration:none;color:var(--tx)}.bn span{font-size:11px;color:var(--mut)}.bn i{right:calc(50% - 22px);top:3px}
+@media(min-width:900px){.bn{display:none}body{padding-bottom:0}}
+main{max-width:1240px;margin:0 auto;padding:16px;min-height:60vh}
+.cs{display:flex;gap:18px;overflow-x:auto;padding:6px 2px 14px;scrollbar-width:none}.cs::-webkit-scrollbar{display:none}.cs div{flex:0 0 auto;text-align:center;width:76px;cursor:pointer;font-size:12px;font-weight:600}
+.cs span{display:flex;width:66px;height:66px;border-radius:50%;margin:0 auto 6px;background:var(--soft) center/cover;align-items:center;justify-content:center;font-size:26px;border:2px solid var(--bd);transition:.2s}.cs div:hover span{border-color:var(--g)}
+.slider{position:relative;border-radius:22px;overflow:hidden;background:linear-gradient(120deg,#0b0d0c,#0a6a30);height:clamp(400px,58vw,500px);touch-action:pan-y}
 .sl{position:absolute;inset:0;opacity:0;transition:opacity .7s;pointer-events:none}.sl.on{opacity:1;pointer-events:auto}
-.sl img{position:absolute;top:0;right:0;width:100%;height:100%;object-fit:cover}
-.sl:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#0000 30%,#050706f2 100%)}
-.slt{position:absolute;left:0;right:0;bottom:38px;padding:0 22px;z-index:2;color:#fff}
-.slt h1{font-size:30px;margin:4px 0 6px;line-height:1.1}.slt p{margin:0 0 14px;opacity:.92;font-size:14px}.slt small{letter-spacing:3px;color:var(--gold);font-size:11px}
-.sa{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:38px;height:38px;border-radius:50%;border:0;background:#0008;color:#fff;font-size:22px;cursor:pointer;line-height:1}.sa.l{left:10px}.sa.r{right:10px}
-.dots{position:absolute;bottom:12px;left:0;right:0;display:flex;gap:6px;justify-content:center;z-index:3}.dots i{width:8px;height:8px;border-radius:4px;background:#fff7;cursor:pointer;transition:.3s}.dots i.on{width:24px;background:var(--g)}
+.sl img{position:absolute;top:0;right:0;width:100%;height:100%;object-fit:cover}.sl:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#0000 32%,#050706ee 100%)}
+.slt{position:absolute;left:0;right:0;bottom:46px;padding:0 24px;z-index:2;color:#fff}.slt h1{font-size:34px;margin:6px 0 8px;line-height:1.05;font-weight:800}.slt p{margin:0 0 16px;opacity:.92;font-size:14px}.slt small{letter-spacing:3px;color:var(--gold);font-size:11px;font-weight:700}.slt .pill{background:#fff;color:#111}
+.sa{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:40px;height:40px;border-radius:50%;border:0;background:#0008;color:#fff;font-size:22px;cursor:pointer;line-height:1}.sa.l{left:12px}.sa.r{right:12px}
+.dots{position:absolute;bottom:14px;left:0;right:0;display:flex;gap:6px;justify-content:center;z-index:3}.dots i{width:8px;height:8px;border-radius:4px;background:#fff7;cursor:pointer;transition:.3s}.dots i.on{width:24px;background:#fff}
 @media(max-width:700px){.sa{display:none}}
-@media(min-width:800px){.slider{height:450px}.sl img{width:46%}.sl:after{background:linear-gradient(90deg,#050706 54%,#05070600 64%)}.slt{top:0;bottom:0;right:auto;width:54%;padding:0 48px;display:flex;flex-direction:column;justify-content:center}.slt h1{font-size:42px}.slt p{font-size:16px;max-width:380px}}
-.tmg{display:grid;grid-template-columns:1fr;gap:14px}.tmw{height:400px;overflow:hidden;position:relative;-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)}.tmw.b{display:none}
-.tmt{animation:tup 30s linear infinite}.tmw.b .tmt{animation-direction:reverse}.tmw:hover .tmt,.tmw:active .tmt{animation-play-state:paused}@keyframes tup{to{transform:translateY(-50%)}}
-.tc{background:var(--soft);border-radius:14px;padding:16px;margin-bottom:12px;border:1px solid var(--bd)}.tr{display:flex;align-items:center;gap:10px}.tr>div:nth-child(2){flex:1;line-height:1.3}.tr small{color:var(--mut)}
-.av{width:40px;height:40px;border-radius:50%;background:var(--g);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}.stars{color:var(--gold);font-size:13px;letter-spacing:1px}.tc p{margin:10px 0 0;font-size:14px}
-@media(min-width:800px){.tmg{grid-template-columns:1fr 1fr}.tmw.b{display:block}}
-@media(prefers-reduced-motion:reduce){.tmt{animation:none}.tmw{overflow:auto}}
-.rowh{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.rowh .card{flex:0 0 170px;scroll-snap-align:start}
+@media(min-width:800px){.sl img{width:48%}.sl:after{background:linear-gradient(90deg,#0b0d0c 52%,#0b0d0c00 62%)}.slt{top:0;bottom:0;right:auto;width:54%;padding:0 56px;display:flex;flex-direction:column;justify-content:center}.slt h1{font-size:50px}.slt p{font-size:16px;max-width:400px}}
+.tk{overflow:hidden;white-space:nowrap;border-block:1px solid var(--bd);padding:12px 0;margin:18px 0;font-size:13px;font-weight:700}.tk div{display:inline-block;animation:tkm 45s linear infinite}.tk span{margin:0 22px}.tk span:before{content:'◆';margin-right:22px;color:var(--g)}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:0 0 6px}.feat div{display:flex;gap:10px;align-items:center;background:var(--soft);border-radius:14px;padding:14px;font-size:13px;font-weight:600}.feat b{font-size:22px}
+.sh{text-align:center;margin:0 0 20px}.sh h2{margin:0;font-size:26px;font-weight:800}.sh p{margin:6px 0 0;color:var(--mut);font-size:14px}
+.sec{background:var(--soft);border-radius:24px;padding:30px 16px 26px;margin:28px 0}.ctr{text-align:center;margin-top:22px}
+.pill{display:inline-block;background:var(--ink);color:var(--oi);border:0;border-radius:999px;padding:12px 26px;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none}.pill.ghost{background:var(--soft);color:var(--tx);border:1px solid var(--bd)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;justify-content:inherit}.chip{border:1px solid var(--bd);background:var(--card);border-radius:999px;padding:6px 14px;cursor:pointer;font-size:13px;font-weight:600}.chip.on{background:var(--ink);color:var(--oi);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}@media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr)}}@media(min-width:1000px){.grid{grid-template-columns:repeat(4,1fr);gap:20px}}
+.card{display:flex;flex-direction:column;gap:5px;text-align:center}.card .nm{font-size:14px;font-weight:600;cursor:pointer}
+.img{aspect-ratio:4/5;display:flex;align-items:center;justify-content:center;font-size:42px;background:linear-gradient(135deg,#0b0d0c,#0a9440) center/cover;cursor:pointer;position:relative;border-radius:14px}
+.img.wide{aspect-ratio:16/11}.acts{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px;opacity:.95}.acts button{width:34px;height:34px;border-radius:50%;border:0;background:var(--card);box-shadow:0 2px 8px #0003;cursor:pointer;font-size:15px;color:#888}.acts .on{color:var(--red)}
+.tag{position:absolute;top:10px;left:10px;background:var(--g);color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:3px 10px}
+.cat{font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}.price{font-weight:700;color:var(--g)}.price s{color:var(--mut);font-weight:400;margin-right:5px;font-size:.9em}
+input,select,textarea{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;width:100%}input:focus,select:focus,textarea:focus{outline:2px solid var(--g);outline-offset:-1px}
+.btn{display:inline-block;background:var(--g);color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;font-weight:700;text-decoration:none;text-align:center}
+.btn.wa{background:#1fa855;color:#fff;width:100%;padding:13px}.btn.ghost{background:var(--soft);color:var(--g)}.btn.out{background:transparent;border:1.5px solid var(--bd);color:var(--tx)}.btn.out:hover{border-color:var(--g);color:var(--g)}.btn.gold{background:var(--gold);color:#201700}.btn.sm{padding:6px 11px;font-size:13px}
+.pr3{display:grid;grid-template-columns:1fr;gap:22px;margin:30px 0}@media(min-width:800px){.pr3{grid-template-columns:repeat(3,1fr)}}.pc{text-align:center}.pc h3{margin:12px 0 2px;font-size:20px}.pc p{margin:0 0 12px;color:var(--mut);font-size:14px}
+.ft{display:grid;gap:22px;align-items:center;margin:34px 0}@media(min-width:800px){.ft{grid-template-columns:1fr 1.4fr}}.ft h2{font-size:30px;margin:6px 0}.mini{display:flex;gap:12px;align-items:center;background:var(--soft);border-radius:14px;padding:10px;margin:14px 0;cursor:pointer}
 .bw{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);padding:6px 0}
-.bt{display:flex;gap:44px;width:max-content;align-items:center;animation:bl 28s linear infinite}.bw:hover .bt{animation-play-state:paused}
-.bt img{height:54px;width:auto;max-width:140px;object-fit:contain;opacity:.85}.bt span{font:700 18px Georgia,serif;color:var(--mut);white-space:nowrap}
-@keyframes bl{to{transform:translateX(-50%)}}@media(prefers-reduced-motion:reduce){.bt{animation:none}.bw{overflow:auto}}
-.wafab{position:fixed;right:14px;bottom:76px;width:52px;height:52px;border-radius:50%;background:#25a244;color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 4px 14px #0005;z-index:25;text-decoration:none}@media(min-width:800px){.wafab{bottom:22px}}
-.price s{color:var(--mut);font-weight:400;margin-right:4px;font-size:.9em}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}.vr{border:1px solid var(--bd);border-radius:10px;padding:10px;margin-top:8px;display:flex;flex-direction:column;gap:6px}
-.pimg{width:100%;border-radius:12px;margin:8px 0;display:block}
-.pg{display:grid;grid-template-columns:1fr;gap:20px}@media(min-width:800px){.pg{grid-template-columns:1fr 1fr}}
-.gm{aspect-ratio:1;border-radius:14px;background:linear-gradient(135deg,#0b0d0c,#0a9440) center/cover;display:flex;align-items:center;justify-content:center;font-size:60px}
-.gt{display:flex;gap:8px;margin-top:8px;overflow-x:auto}.gt img{width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:pointer;border:2px solid transparent;flex-shrink:0}.gt img.on{border-color:var(--g)}
-.pi h1{margin:4px 0;font-size:26px}.pp{font-size:22px;font-weight:700;color:var(--g);margin:6px 0}.pp s{color:var(--mut);font-weight:400;font-size:16px}
-.al{margin:12px 0 6px;font-size:14px}.stk{font-size:13px;font-weight:600;margin:6px 0}.stk.in{color:var(--g)}.stk.out{color:#e0245e}
-.tbl{width:100%;border-collapse:collapse}.tbl td{padding:8px;border-bottom:1px solid var(--bd)}.tbl td:first-child{font-weight:600;width:35%}
-.svc{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.svc div{background:var(--soft);border-radius:14px;padding:18px}.svc h3{margin:0 0 6px;font-size:16px}.svc p{margin:0 0 10px;color:var(--mut);font-size:13px}
-.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}.feat div{display:flex;gap:10px;align-items:center;background:var(--soft);border-radius:12px;padding:12px;font-size:13px}.feat b{font-size:22px}
-.st{display:flex;align-items:center;gap:12px;margin:34px 0 14px}.st h2{margin:0;font-size:22px;font-weight:800;font-family:inherit}.st h2:before{content:'';display:inline-block;width:5px;height:20px;background:var(--g);border-radius:3px;margin-right:10px;vertical-align:-3px}.st .ln{flex:1;height:1px;background:var(--bd)}.st a{color:var(--g);font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
-.cats{display:flex;gap:14px;overflow-x:auto;padding:4px;justify-content:safe center}.ct{flex:0 0 auto;text-align:center;cursor:pointer;width:84px;font-size:13px}
-.ct span{display:flex;width:70px;height:70px;border-radius:50%;background:var(--soft) center/cover;align-items:center;justify-content:center;font-size:28px;margin:0 auto 6px;border:2px solid transparent}.ct:hover span{border-color:var(--g)}
-.pb{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:26px 0}.pb div{border-radius:14px;padding:24px;color:#fff;background:linear-gradient(135deg,#0a9440,#064d22)}.pb div:last-child{background:linear-gradient(135deg,#0b0d0c,#2a2a20)}.pb h3{margin:0 0 6px;font-size:20px}.pb p{margin:0 0 12px;opacity:.9}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.chip{border:1px solid var(--bd);background:var(--card);border-radius:20px;padding:5px 12px;cursor:pointer;font-size:13px}.chip.on{background:var(--g);color:var(--on);border-color:var(--g)}
-.bar2{display:flex;justify-content:space-between;align-items:center;margin:8px 0 12px}.crumb{font-size:12px;color:var(--mut)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
-.card{position:relative;display:flex;flex-direction:column;gap:6px}
-.img{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:42px;background:linear-gradient(135deg,#0b0d0c,#0a9440) center/cover;cursor:pointer;position:relative;border-radius:10px}
-.acts{position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:6px}.acts button{width:34px;height:34px;border-radius:50%;border:0;background:var(--card);box-shadow:0 2px 8px #0003;cursor:pointer;font-size:15px;color:#888}.acts .on{color:#e0245e}
-.tag{position:absolute;top:8px;left:8px;background:var(--g);color:#fff;font-size:11px;font-weight:700;border-radius:12px;padding:2px 9px}
-.cat{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}.price{font-weight:700;color:var(--g)}
-input,select,textarea{background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:9px;width:100%}
-.btn{background:var(--g);color:var(--on);border:0;border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:600}
-.btn.wa{background:#25a244;color:#fff;width:100%;padding:12px}.btn.ghost{background:var(--soft);color:var(--g)}.btn.out{background:none;border:1.5px solid var(--tx);color:var(--tx)}.btn.out:hover{background:var(--g);border-color:var(--g);color:#fff}.btn.sm{padding:5px 9px;font-size:13px}
-.post,.rev div{background:var(--soft);border-radius:12px;padding:14px;margin-bottom:10px}.post h3{margin:0 0 4px}.post small{color:var(--mut)}.post p{white-space:pre-wrap;margin:.4em 0 0}
-.rev{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.bt{display:flex;gap:56px;width:max-content;align-items:center;animation:bl 28s linear infinite}.bw:hover .bt{animation-play-state:paused}
+.tmg{display:grid;grid-template-columns:1fr;gap:14px}.tmw{height:400px;overflow:hidden;position:relative;-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)}.tmw.b{display:none}
+.tmt{animation:tup 30s linear infinite}.tmw.b .tmt{animation-direction:reverse}.tmw:hover .tmt{animation-play-state:paused}
+.tc{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px;border:1px solid var(--bd)}.tr{display:flex;align-items:center;gap:10px}.tr>div:nth-child(2){flex:1;line-height:1.3}.tr small{color:var(--mut)}
+.av{width:40px;height:40px;border-radius:50%;background:var(--g);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}.stars{color:var(--gold);font-size:13px;letter-spacing:1px}.tc p{margin:10px 0 0;font-size:14px}
+@media(min-width:800px){.tmg{grid-template-columns:1fr 1fr}.tmw.b{display:block}}@media(prefers-reduced-motion:reduce){.tmt,.tk div,.bt{animation:none}.tmw,.bw{overflow:auto}}
+.pt{background:linear-gradient(135deg,var(--dk),#0d5a2b);color:#fff;border-radius:20px;padding:34px 18px;text-align:center;margin-bottom:22px}.pt h1{margin:0 0 6px;font-size:30px;font-weight:800}.bcr{font-size:13px;opacity:.85}.bcr a{text-decoration:none}
+.bar2{display:flex;justify-content:space-between;align-items:center;margin:0 0 12px}.bar2 select{width:auto}.crumb{font-size:12.5px;color:var(--mut);margin-bottom:14px}.crumb a{text-decoration:none}
+.bl{display:grid;gap:20px;grid-template-columns:1fr}@media(min-width:700px){.bl{grid-template-columns:repeat(2,1fr)}}@media(min-width:1000px){.bl{grid-template-columns:repeat(3,1fr)}}
+.bcd{background:var(--card);border:1px solid var(--bd);border-radius:16px;overflow:hidden;cursor:pointer;text-align:center;display:flex;flex-direction:column}.bimg{aspect-ratio:16/10;background:linear-gradient(135deg,#0b0d0c,#0a9440) center/cover;position:relative}
+.dt{position:absolute;top:12px;left:12px;background:#fff;color:#111;text-align:center;padding:5px 11px;line-height:1.1;border-radius:6px}.dt b{display:block;font-size:20px}.dt small{font-size:11px;font-weight:700}
+.bb{padding:0 16px 20px}.tg{display:inline-block;background:var(--g);color:#fff;font-size:11px;font-weight:700;padding:5px 12px;text-transform:uppercase;margin:-14px 0 10px;position:relative;border-radius:4px}.bb h3{margin:0 0 6px;font-size:19px}.bb p{margin:8px 0}.rd{color:var(--g);font-weight:800;font-size:13px;letter-spacing:.5px;cursor:pointer}
+.bp{display:grid;gap:30px}@media(min-width:900px){.bp{grid-template-columns:1fr 300px}}.art h1{font-size:30px;margin:10px 0}.art p{white-space:pre-wrap}.side h4{margin:0 0 12px;font-size:14px;text-transform:uppercase;letter-spacing:1px}.rp{display:flex;gap:12px;margin-bottom:14px;cursor:pointer;align-items:center}.rp b{font-size:14px;line-height:1.3}
+.pimg{width:100%;border-radius:14px;margin:10px 0;display:block}
+.pg{display:grid;grid-template-columns:1fr;gap:22px}@media(min-width:800px){.pg{grid-template-columns:1fr 1fr;gap:36px}}
+.gm{aspect-ratio:1;border-radius:16px;background:linear-gradient(135deg,#0b0d0c,#0a9440) center/cover;display:flex;align-items:center;justify-content:center;font-size:60px}
+.gt{display:flex;gap:8px;margin-top:10px;overflow-x:auto}.gt img{width:68px;height:68px;object-fit:cover;border-radius:10px;cursor:pointer;border:2px solid transparent;flex-shrink:0}.gt img.on{border-color:var(--g)}
+.pi h1{margin:4px 0 6px;font-size:28px;font-weight:800}.pp{font-size:24px;font-weight:800;color:var(--g);margin:6px 0 10px}.pp s{color:var(--mut);font-weight:400;font-size:17px}
+.al{margin:14px 0 8px;font-size:14px}.stk{font-size:13px;font-weight:700;margin:8px 0}.stk.in{color:var(--g)}.stk.out{color:var(--red)}
+.buy{display:flex;gap:10px;margin:14px 0 10px}.buy .btn{flex:1}.lnks{display:flex;gap:16px;font-size:14px;margin:12px 0;color:var(--mut)}.lnks a{cursor:pointer}.meta{font-size:14px;margin:4px 0;color:var(--mut)}.meta b{color:var(--tx)}
+.ac{border-top:1px solid var(--bd)}.acc{margin:30px 0}.ac summary{padding:16px 0;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between}.ac summary::after{content:'⌄'}.ac[open] summary::after{content:'⌃'}.ac>div{padding:0 0 18px;white-space:pre-wrap}
+.tbl{width:100%;border-collapse:collapse}.tbl td{padding:9px 6px;border-bottom:1px solid var(--bd)}.tbl td:first-child{font-weight:700;width:35%}
+.empty{text-align:center;padding:50px 10px}.empty .pill,.empty .btn{margin:6px}.empty .btn{width:auto}
+.ct2,.ck{display:grid;gap:22px;align-items:start}@media(min-width:900px){.ct2{grid-template-columns:1fr 370px}.ck{grid-template-columns:1.25fr 1fr}}
+.cth{display:none;background:var(--ink);color:var(--oi);font-weight:700;font-size:13px;padding:13px 16px;border-radius:10px;grid-template-columns:2.4fr 1fr 1.2fr 1fr;gap:10px}
+.cr{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;padding:16px 4px;border-bottom:1px solid var(--bd);align-items:center}.ci{grid-column:1/-1;display:flex;align-items:center;gap:12px}
+@media(min-width:700px){.cth{display:grid}.cr{grid-template-columns:2.4fr 1fr 1.2fr 1fr;padding:16px}.ci{grid-column:auto}.cr [data-l]::before{display:none}}
+[data-l]::before{content:attr(data-l) ': ';color:var(--mut);font-size:12px}.cs2{font-weight:700}
+.rm{width:24px;height:24px;border-radius:50%;border:0;background:#fde8ee;color:var(--red);cursor:pointer;font-size:16px;line-height:1;flex-shrink:0}
+.thumb{width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,#0b0d0c,#0a9440) center/cover;flex-shrink:0}.thumb.big{width:68px;height:68px;border-radius:12px}
+.qty{display:inline-flex;align-items:center;border:1px solid var(--bd);border-radius:10px;overflow:hidden}.qty button{width:34px;height:36px;border:0;background:var(--soft);cursor:pointer;font-size:16px}.qty span{min-width:34px;text-align:center;font-weight:700}
+.cacts{display:flex;gap:10px;justify-content:space-between;margin-top:18px;flex-wrap:wrap}
+.cb{border:1px solid var(--bd);border-radius:20px;padding:20px;background:var(--card)}.lnk{background:var(--soft);border:0;width:100%;text-align:left;padding:12px;border-radius:10px;font-size:13px;cursor:pointer}.cpw{display:none;gap:8px;margin:10px 0}.cpw.open{display:flex}
+.tl{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--bd);font-size:14px}.tl.tot{font-size:19px;font-weight:800;border-bottom:0}
+.ckp{background:var(--soft);border-radius:28px;padding:26px}.ckp h2{margin:0 0 14px;font-size:24px}.ckp label.f{display:block;font-weight:700;font-size:13px;margin:14px 0 6px}.rad{display:flex;align-items:center;gap:10px;padding:8px 0;font-weight:600}.rad input{width:auto;accent-color:var(--g)}.back{display:inline-block;margin-bottom:14px;font-weight:600;text-decoration:none}
 .ov{position:fixed;inset:0;background:#0008;z-index:60;display:none;align-items:flex-end;justify-content:center}.ov.open{display:flex}.ov.mid{align-items:center;padding:16px}
-.sheet{background:var(--bg);width:100%;max-width:520px;max-height:90%;overflow:auto;border-radius:18px 18px 0 0;padding:16px}.mid .sheet{border-radius:18px;text-align:center}
+.sheet{background:var(--bg);width:100%;max-width:520px;max-height:90%;overflow:auto;border-radius:20px 20px 0 0;padding:18px}.mid .sheet{border-radius:20px;text-align:center}
 .row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--bd)}.row small{color:var(--mut)}
-.qty{display:flex;align-items:center;gap:6px}.qty button{width:26px;height:26px;border-radius:50%;border:1px solid var(--bd);background:var(--card);cursor:pointer}
-.form{display:flex;flex-direction:column;gap:8px;margin:10px 0}.pr{display:flex;gap:6px;margin:10px 0}.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
-.note{background:var(--soft);border-radius:10px;padding:10px;font-size:13px;color:var(--mut);margin:10px 0}
-.thumb{width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,#0b0d0c,#0a9440) center/cover;flex-shrink:0}
+.form{display:flex;flex-direction:column;gap:8px;margin:10px 0}.pr{display:flex;gap:6px;margin:10px 0}.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}
+.vr{border:1px solid var(--bd);border-radius:10px;padding:10px;margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.note{background:var(--soft);border-radius:12px;padding:12px;font-size:13px;color:var(--mut);margin:10px 0}
+.post{background:var(--soft);border-radius:14px;padding:14px;margin-bottom:10px}.post h3{margin:0 0 4px}.post small{color:var(--mut)}
 .code{display:inline-block;border:2px dashed var(--gold);border-radius:10px;padding:6px 16px;font-weight:700;letter-spacing:2px;margin:8px 0;color:var(--g)}
-pre{white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:10px;font-size:13px}
-footer{background:var(--dk);color:#c9d3cd;margin-top:30px;padding:28px 16px 12px;font-size:14px}
-.fg{max-width:1200px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:22px}.fg b{color:#fff;display:block;margin-bottom:6px}.fg a,.fg span{display:block;color:#c9d3cd;text-decoration:none;margin:3px 0}
-.cp{text-align:center;margin-top:20px;font-size:12px;opacity:.7}
+pre{white-space:pre-wrap;background:var(--card);border-radius:10px;padding:10px;font-size:13px}
+.toast{position:fixed;bottom:86px;left:50%;transform:translate(-50%,20px);background:var(--ink);color:var(--oi);padding:11px 18px;border-radius:999px;z-index:90;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.3s}.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}.toast a{margin-left:8px;text-decoration:underline}
+.wafab{position:fixed;right:14px;bottom:78px;width:52px;height:52px;border-radius:50%;background:#1fa855;color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 4px 14px #0005;z-index:25;text-decoration:none}@media(min-width:900px){.wafab{bottom:24px}}
+footer{background:var(--dk);color:#c9d3cd;margin-top:34px;padding:32px 16px 14px;font-size:14px}.fg{max-width:1240px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px}.fg b{color:#fff;display:block;margin-bottom:8px}.fg a,.fg span{display:block;color:#c9d3cd;text-decoration:none;margin:4px 0}.cp{text-align:center;margin-top:22px;font-size:12px;opacity:.7}
 </style></head><body>
 <div id="pl"></div><div class="top" id="top"></div>
-<header><div class="h1"><a href="#home" class="lg"></a>
-<div class="sbox"><input id="sq" placeholder="Search wigs, bundles, closures…" oninput="sres()" autocomplete="off"><div id="sr"></div></div>
-<div class="ic"><button onclick="tt()" id="tb" title="Light / dark mode">🌙</button><button onclick="wl()" title="Wishlist">♡<i class="wc">0</i></button><button onclick="openCart()" title="Cart">🛍<i class="cc">0</i></button></div></div>
-<div class="h2"><div class="bc"><button onclick="tg()">☰ Browse categories</button><div id="bcm"></div></div>
-<nav><a href="#home" id="n-home">Home</a><a href="#shop" id="n-shop">Shop</a><a href="#blog" id="n-blog">Blog</a></nav></div></header>
+<header><div class="h1"><button class="ib mb" onclick="md()" aria-label="Menu">☰</button><a href="#home" class="lg"></a>
+<nav class="dn"><a href="#home" id="n-home">Home</a><a href="#shop" id="n-shop">Shop</a><a href="#blog" id="n-blog">Blog</a></nav>
+<div class="ic"><button onclick="srch()" title="Search">🔍</button><button onclick="tt()" id="tb" title="Light / dark mode">🌙</button><button onclick="wl()" title="Wishlist">♡<i class="wc">0</i></button><a href="#cart" title="Cart">🛍<i class="cc">0</i></a></div></div>
+<div class="sbox" id="sbx"><input id="sq" placeholder="Search wigs, bundles, closures…" oninput="sres()" autocomplete="off"><div id="sr"></div></div></header>
+<div class="dw" id="dw" onclick="if(event.target===this)md()"><div class="dwp"><input id="dq" placeholder="Search for products" onkeydown="if(event.key==='Enter')shopQ(this.value)"><div class="dwt"><button onclick="dwt(0)">MENU</button><button onclick="dwt(1)">CATEGORIES</button></div><div id="dwb"></div></div></div>
 <main id="app"><p>Loading…</p></main>
-<footer><div class="fg"><div><div id="fl"></div><p>We care about your hair. Quality wigs, bundles, closures and frontals with worldwide delivery.</p></div><div><b>Shop</b><a href="#shop">All products</a><a href="#blog">Hair journal</a></div><div><b>Contact</b><a href="https://wa.me/2348109426005" target="_blank">WhatsApp: 0810 942 6005</a><span>TikTok: @ml_hairline_</span></div></div><div class="cp">© ML Hairline · We care about your hair</div></footer>
+<footer><div class="fg"><div><div id="fl"></div><p>We care about your hair. Quality wigs, bundles, closures and frontals with worldwide delivery.</p></div><div><b>Shop</b><a href="#shop">All products</a><a href="#blog">Hair journal</a><a href="#cart">Cart</a></div><div><b>Contact</b><a href="https://wa.me/2348109426005" target="_blank">WhatsApp: 0810 942 6005</a><span>TikTok: @ml_hairline_</span></div></div><div class="cp">© ML Hairline · We care about your hair</div></footer>
+<div class="toast" id="ts"></div>
 <a class="wafab" href="#" onclick="waChat();return false" title="Chat on WhatsApp">💬</a>
-<div class="bn"><a href="#home">🏠<span>Home</span></a><a href="#shop">🛍<span>Shop</span></a><button onclick="srch()">🔍<span>Search</span></button><button onclick="wl()">♡<i class="wc">0</i><span>Wishlist</span></button><button onclick="openCart()">🛒<i class="cc">0</i><span>Cart</span></button></div>
+<div class="bn"><a href="#home">🏠<span>Home</span></a><a href="#shop">🛍<span>Shop</span></a><button onclick="srch()">🔍<span>Search</span></button><button onclick="wl()">♡<i class="wc">0</i><span>Wishlist</span></button><a href="#cart">🛒<i class="cc">0</i><span>Cart</span></a></div>
 <div class="ov" id="dr" onclick="if(event.target===this)closeOv()"><div class="sheet" id="sheet"></div></div>
 <script>
 function showErr(m){const d=document.createElement('div');d.style.cssText='position:fixed;left:8px;right:8px;bottom:70px;background:#b00020;color:#fff;padding:10px;border-radius:10px;z-index:200;font:13px system-ui;word-break:break-word';d.textContent='Error: '+m;document.body.appendChild(d);const p=document.getElementById('pl');if(p)p.classList.add('hide')}
@@ -130,10 +143,10 @@ function wl(){$('#dr').className='ov open';$('#sheet').innerHTML=`<h2 class="ser
 function sres(){const v=$('#sq').value.trim().toLowerCase(),r=$('#sr');if(!v){r.style.display='none';return}
 const m=S.products.filter(p=>(p.name+' '+p.category+' '+(p.brand||'')).toLowerCase().includes(v)).slice(0,6);
 r.innerHTML=m.map(p=>`<div class="row" style="padding:8px 12px;cursor:pointer" onclick="openP('${p.id}');$('#sr').style.display='none'"><div class="thumb" ${bgi(p)}></div><div style="flex:1"><b>${esc(p.name)}</b><br><small>${money(p.price)}</small></div></div>`).join('')||'<p style="padding:10px;margin:0">No results</p>';r.style.display='block';}
-document.addEventListener('click',e=>{if(!e.target.closest('.sbox'))$('#sr').style.display='none';if(!e.target.closest('.bc'))$('#bcm').classList.remove('open')});
-function srch(){scrollTo(0,0);$('#sq').focus();}
+document.addEventListener('click',e=>{if(!e.target.closest('.sbox')&&!e.target.closest('.ic')&&!e.target.closest('.bn'))$('#sr').style.display='none'});
+function srch(){const b=$('#sbx');b.classList.toggle('open');if(b.classList.contains('open')){scrollTo(0,0);$('#sq').focus()}}
 function tg(){const m=$('#bcm');m.innerHTML=catNames().map(c=>`<a onclick="pickCat('${esc(c)}')">${esc(c)}</a>`).join('')+'<a onclick="pickCat(\'All\')"><b>View all</b></a>';m.classList.toggle('open');}
-function pickCat(c){cat=c;$('#bcm').classList.remove('open');location.hash==='#shop'?shop():location.hash='shop';}
+function pickCat(c){cat=c;qv='';dwc();location.hash==='#shop'?shop():location.hash='shop';}
 const DT=[{name:'Chioma',location:'Lagos',rating:5,text:'My unit came so fast and the hairline is flawless. I get compliments everywhere I go!'},
 {name:'Amaka',location:'Abuja',rating:5,text:'Affordable and truly luxury. The lace melted into my skin perfectly.'},
 {name:'Tosin',location:'Ibadan',rating:5,text:'I got a free gift with my order. ML Hairline really cares about their customers.'},
@@ -152,13 +165,15 @@ setTimeout(()=>$('#pl').classList.add('hide'),7000);
 try{const s=await sb.auth.getSession();user=s.data.session?s.data.session.user:null;await load();}catch(e){$('#app').innerHTML='<p>Could not load the store. Please refresh.</p>';}
 buildPL(S.cfg.preloader);route();
 setTimeout(()=>{$('#pl').classList.add('hide');popupInit()},Math.max(0,S.cfg.preloader.dur*1000-(Date.now()-t0)));}
-function route(){const v=(location.hash||'#home').slice(1);$('#top').innerHTML=esc(S.cfg.banner);$('#top').style.display=S.cfg.banner?'':'none';
+function route(){const v=(location.hash||'#home').slice(1);dwc();$('#top').innerHTML=esc(S.cfg.banner);$('#top').style.display=S.cfg.banner?'':'none';
 ['home','shop','blog'].forEach(x=>{const e=$('#n-'+x);if(e)e.classList.toggle('on',x===v)});
 if(v.startsWith('p-')){prodPage(v.slice(2));scrollTo(0,0);return}
-({home:home,shop:shop,blog:blog,admin:adminV}[v]||home)();scrollTo(0,0);}
+if(v.startsWith('post-')){postPage(v.slice(5));scrollTo(0,0);return}
+({home:home,shop:shop,blog:blog,cart:cartPage,checkout:checkoutPage,admin:adminV}[v]||home)();scrollTo(0,0);}
 addEventListener('hashchange',route);
 
-const st=(t,l)=>`<div class="st"><h2>${t}</h2><span class="ln"></span>${l?`<a onclick="location.hash='${l}'">View all →</a>`:''}</div>`;
+const st=(t,sub)=>`<div class="sh"><h2>${t}</h2>${sub?`<p>${sub}</p>`:''}</div>`;
+const ptitle=(t,cr)=>`<div class="pt"><h1>${esc(t)}</h1><div class="bcr">${cr.map(([n,h])=>h?`<a href="${h}">${n}</a>`:`<span>${esc(n)}</span>`).join(' / ')}</div></div>`;
 const catNames=()=>[...new Set([...(S.cat||[]).map(c=>c.name),...S.products.map(p=>p.category).filter(Boolean)])];
 const gal=p=>[p.image_url,...(p.images||[])].filter(Boolean);
 const vars=p=>p.variants&&p.variants.attrs&&p.variants.attrs.length&&p.variants.list&&p.variants.list.length?p.variants:null;
@@ -170,47 +185,45 @@ function priceCard(p){const V=vars(p);if(!V)return peff(p)<+p.price?`<s>${money(
 const e=V.list.filter(v=>v.stock!==false).map(v=>veff(p,v));if(!e.length)return money(p.price);const a=Math.min(...e),b=Math.max(...e);return a===b?money(a):`${money(a)} – ${money(b)}`;}
 const SECS=[{k:'trending',t:'Trending now'},{k:'new',t:'New arrivals'},{k:'best',t:'Best sellers'},{k:'featured',t:'Featured'}];
 const secVal=sel=>[...document.querySelectorAll(sel+' input:checked')].map(i=>i.value).join(',');
-let brandF='',hcat=0,hcl=[],D=null,HD=null,PV={id:null,sel:{},q:1,gi:0,tab:'d'};
-const cardH=p=>{const V=vars(p),sale=V?V.list.some(v=>+v.sale>0):peff(p)<+p.price,out=!V&&p.in_stock===false;
-return `<div class="card"><div class="img" ${bgi(p)} onclick="openP('${p.id}')">${p.image_url?'':'💇‍♀️'}${p.tag?`<span class="tag">${esc(p.tag)}</span>`:sale?'<span class="tag" style="background:#e0245e">Sale</span>':''}${out?'<span class="tag" style="top:auto;bottom:8px;background:#555">Out of stock</span>':''}<div class="acts"><button class="${W.includes(p.id)?'on':''}" onclick="event.stopPropagation();tw('${p.id}',this)">♥</button><button style="color:#25a244" onclick="event.stopPropagation();orderNow('${p.id}')">💬</button></div></div><span class="cat">${esc(p.brand||p.category)}</span><b>${esc(p.name)}</b><span class="price">${priceCard(p)}</span><button class="btn out" onclick="openP('${p.id}')">${V?'Select options':'View product'}</button></div>`};
+let brandF='',hcat=0,hcl=[],hcl2=[],D=null,HD=null,qv='',PV={id:null,sel:{},q:1,gi:0,tab:'d'};
+const catImgOf=c=>{const o=(S.cat||[]).find(x=>x.name===c);return (o&&o.image_url)||(S.products.find(p=>p.category===c&&p.image_url)||{}).image_url||''};
+const cardH=p=>{const V=vars(p),pc=(!V&&+p.sale_price>0&&+p.sale_price<+p.price)?Math.round((1-p.sale_price/p.price)*100):0,sale=V?V.list.some(v=>+v.sale>0):pc>0,out=!V&&p.in_stock===false;
+return `<div class="card"><div class="img" ${bgi(p)} onclick="openP('${p.id}')">${p.image_url?'':'💇‍♀️'}${p.tag?`<span class="tag">${esc(p.tag)}</span>`:sale?`<span class="tag" style="background:var(--red)">${pc?'-'+pc+'%':'Sale'}</span>`:''}${out?'<span class="tag" style="top:auto;bottom:10px;background:#555">Out of stock</span>':''}<div class="acts"><button class="${W.includes(p.id)?'on':''}" onclick="event.stopPropagation();tw('${p.id}',this)">♥</button><button style="color:#1fa855" onclick="event.stopPropagation();orderNow('${p.id}')">💬</button></div></div><span class="cat">${esc(p.brand||p.category)}</span><b class="nm" onclick="openP('${p.id}')">${esc(p.name)}</b><span class="price">${priceCard(p)}</span><button class="btn out sm" onclick="openP('${p.id}')">${V?'Select options':'View product'}</button></div>`};
 function openP(id){closeOv();location.hash='p-'+id}
-function secH(k){const x=SECS.find(y=>y.k===k),l=S.products.filter(p=>(p.sections||'').split(',').includes(k));
-return l.length?`${st(x.t,'shop')}<div class="rowh">${l.slice(0,10).map(cardH).join('')}</div>`:'';}
 const mq=it=>{if(!it.length)return '';const h=Array.from({length:Math.max(1,Math.ceil(8/it.length))},()=>it.join('')).join('');return `<div class="bw"><div class="bt">${h}${h}</div></div>`};
-function catSlider(){const C=catNames();if(!C.length)return '';
-return st('Shop by category','shop')+mq(C.map(c=>{const o=(S.cat||[]).find(x=>x.name===c),img=(o&&o.image_url)||(S.products.find(p=>p.category===c&&p.image_url)||{}).image_url;
-return `<div class="ct" onclick="pickCat('${esc(c)}')"><span ${img?`style="background-image:url('${esc(img)}')"`:''}>${img?'':'💇‍♀️'}</span>${esc(c)}</div>`}));}
 function brH(){const B=S.br||[];if(!B.length)return '';
-return st('Choose by brand','shop')+mq(B.map(x=>`<div onclick="pickBrand('${esc(x.name)}')" style="cursor:pointer">${x.logo_url?`<img src="${esc(x.logo_url)}" alt="${esc(x.name)}" loading="lazy" style="height:54px;max-width:140px;object-fit:contain;display:block;margin:auto">`:`<span style="font:700 18px Georgia,serif;color:var(--mut)">${esc(x.name)}</span>`}</div>`));}
-function pickBrand(b){brandF=b;cat='All';location.hash==='#shop'?shop():location.hash='shop';}
+return `<section style="margin:34px 0">${st('Choose by brand','Shop your favourite hair brands.')}${mq(B.map(x=>`<div onclick="pickBrand('${esc(x.name)}')" style="cursor:pointer">${x.logo_url?`<img src="${esc(x.logo_url)}" alt="${esc(x.name)}" loading="lazy" style="height:54px;max-width:140px;object-fit:contain;display:block;margin:auto">`:`<b style="font-size:18px;color:var(--mut)">${esc(x.name)}</b>`}</div>`))}</section>`;}
+function pickBrand(b){brandF=b;cat='All';qv='';location.hash==='#shop'?shop():location.hash='shop';}
 const SL=[{i:"",k:"NEW SEASON",t:"Quality wigs,<br>affordable luxury.",s:"Serving luxury look on a budget. We deliver worldwide.",p:"50% 30%"}];
 const slides=()=>S.hero.length?S.hero.map(h=>({i:h.image_url,k:esc(h.kicker),t:esc(h.title).replace(/\n/g,'<br>'),s:esc(h.subtitle),b:esc(h.button_text||'Shop now'),p:'50% 30%'})):SL.map(x=>({...x,b:'Shop now'}));
-function slHTML(){const L=slides();return `<div class="slider" id="sld">${L.map((x,i)=>`<div class="sl ${i?'':'on'}"><img src="${x.i||LG}" style="object-position:${x.p};${x.i?'':'object-fit:contain;padding:36px'}" alt=""><div class="slt"><small>${x.k}</small><h1 class="serif">${x.t}</h1><p>${x.s}</p><button class="btn" onclick="location.hash='shop'">${x.b}</button></div></div>`).join('')}<button class="sa l" onclick="sgo(-1)">‹</button><button class="sa r" onclick="sgo(1)">›</button><div class="dots">${L.map((_,i)=>`<i class="${i?'':'on'}" onclick="sjump(${i});sauto()"></i>`).join('')}</div></div>`}
+function slHTML(){const L=slides();return `<div class="slider" id="sld">${L.map((x,i)=>`<div class="sl ${i?'':'on'}"><img src="${x.i||LG}" style="object-position:${x.p};${x.i?'':'object-fit:contain;padding:36px'}" alt=""><div class="slt"><small>${x.k}</small><h1>${x.t}</h1><p>${x.s}</p><a class="pill" href="#shop">${x.b}</a></div></div>`).join('')}<button class="sa l" onclick="sgo(-1)">‹</button><button class="sa r" onclick="sgo(1)">›</button><div class="dots">${L.map((_,i)=>`<i class="${i?'':'on'}" onclick="sjump(${i});sauto()"></i>`).join('')}</div></div>`}
 let si=0,stt;
 function sjump(i){const s2=document.querySelectorAll('.sl');if(!s2.length)return;si=(i+s2.length)%s2.length;s2.forEach((e,k)=>e.classList.toggle('on',k===si));document.querySelectorAll('.dots i').forEach((e,k)=>e.classList.toggle('on',k===si));}
 function sauto(){clearInterval(stt);stt=setInterval(()=>{if(!$('#sld'))return clearInterval(stt);sjump(si+1)},5000);}
 function sgo(d){sjump(si+d);sauto();}
 function sinit(){si=0;sauto();const el=$('#sld');if(!el)return;let x0=null;el.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});el.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>40)sgo(dx<0?1:-1);x0=null});}
-function gridH(c){const l=S.products.filter(p=>c==='All'||p.category===c).slice(0,8);return l.map(cardH).join('')||'<p>Products coming soon.</p>'}
+function catStrip(){const C=catNames();if(!C.length)return '';return `<div class="cs">${C.map(c=>{const i=catImgOf(c);return `<div onclick="pickCat('${esc(c)}')"><span ${i?`style="background-image:url('${esc(i)}')"`:''}>${i?'':'💇‍♀️'}</span>${esc(c)}</div>`}).join('')}</div>`}
+const ticker=()=>{const h=['Free delivery within Nigeria','Free gifts with every order','Worldwide delivery','Order easily on WhatsApp'].map(x=>`<span>${x}</span>`).join('');return `<div class="tk"><div>${h}${h}${h}${h}</div></div>`};
+const sctn=(k,t,sub)=>{const l=S.products.filter(p=>(p.sections||'').split(',').includes(k));return l.length?`<section class="sec">${st(t,sub)}<div class="grid">${l.slice(0,8).map(cardH).join('')}</div><div class="ctr"><a class="pill" href="#shop">Show all products</a></div></section>`:''};
+function gridH(c){const l=S.products.filter(p=>c==='All'||p.category===c).slice(0,8);return l.map(cardH).join('')||'<p style="text-align:center" class="mut">Products coming soon.</p>'}
 function hc(i,b){hcat=i;b.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b));$('#hg').innerHTML=gridH(hcl[i])}
-function home(){const code=S.cfg.popup.code;hcl=['All',...catNames()];hcat=0;
-$('#app').innerHTML=`${slHTML()}
+const prodPanel=()=>`<section class="sec">${st('Our products','Hand-picked wigs, bundles and more for every style.')}<div class="chips" style="justify-content:center">${hcl.map((c,i)=>`<button class="chip ${i?'':'on'}" onclick="hc(${i},this)">${esc(c)}</button>`).join('')}</div><div class="grid" id="hg">${gridH('All')}</div><div class="ctr"><a class="pill" href="#shop">Show all products</a></div></section>`;
+function promo3(){const C=catNames().slice(0,3);if(C.length<3)return '';return `<div class="pr3">${C.map(c=>{const i=catImgOf(c);return `<div class="pc"><div class="img" ${i?`style="background-image:url('${esc(i)}')"`:''} onclick="pickCat('${esc(c)}')">${i?'':'💇‍♀️'}</div><h3>${esc(c)}</h3><p>Explore our ${esc(c).toLowerCase()} collection.</p><a class="pill" onclick="pickCat('${esc(c)}')">Explore now</a></div>`}).join('')}</div>`}
+function featSplit(p){if(!p)return '';return `<section class="ft"><div><small class="mut">FEATURED ITEM</small><h2>${esc(p.name)}</h2><p class="mut" style="font-size:14px">${esc(p.description||'')}</p><div class="mini" onclick="openP('${p.id}')"><div class="thumb big" ${bgi(p)}></div><div><b>${esc(p.name)}</b><br><span class="price">${priceCard(p)}</span></div></div><a class="pill" onclick="openP('${p.id}')">Shop this item</a></div><div class="img wide" ${bgi(p)} onclick="openP('${p.id}')">${p.image_url?'':'💇‍♀️'}</div></section>`}
+const postCard=p=>{const d=new Date(p.created_at);return `<article class="bcd" onclick="location.hash='post-${p.id}'"><div class="bimg" ${p.image_url?`style="background-image:url('${esc(p.image_url)}')"`:''}><div class="dt"><b>${d.getDate()}</b><small>${d.toLocaleString('en-GB',{month:'short'}).toUpperCase()}</small></div></div><div class="bb"><span class="tg">Hair tips</span><h3>${esc(p.title)}</h3><small class="mut">Posted by ML Hairline</small><p class="mut">${esc(p.body.slice(0,110))}…</p><a class="rd">CONTINUE READING</a></div></article>`};
+function home(){hcl=['All',...catNames()];hcat=0;const fp=S.products.find(p=>(p.sections||'').split(',').includes('featured'))||S.products[0],tm=tmHTML();
+$('#app').innerHTML=`${catStrip()}${slHTML()}${ticker()}
 <div class="feat"><div><b>🚚</b>Free delivery<br>within Nigeria</div><div><b>🎁</b>Free gifts<br>with every order</div><div><b>🌍</b>Worldwide<br>delivery</div><div><b>💬</b>Easy ordering<br>on WhatsApp</div></div>
-${secH('trending')}
-${st('Our products','shop')}<div class="chips">${hcl.map((c,i)=>`<button class="chip ${i?'':'on'}" onclick="hc(${i},this)">${esc(c)}</button>`).join('')}</div><div class="grid" id="hg">${gridH('All')}</div>
-${catSlider()}${secH('new')}${brH()}${secH('best')}${secH('featured')}
-<div class="pb"><div><h3 class="serif">Free delivery &amp; free gifts</h3><p>Treat yourself this season.</p><button class="btn gold" style="background:var(--gold);color:#201700" onclick="location.hash='shop'">Shop the sale</button></div><div><h3 class="serif">${code?'Use code '+esc(code):'Get your dream hair'}</h3><p>${code?'Apply it in your cart at checkout.':'Spend less, receive more.'}</p><button class="btn" onclick="openCart()">Open cart</button></div></div>
-${tmHTML()}
-${S.posts.length?`${st('From the journal','blog')}${S.posts.slice(0,2).map(p=>`<div class="post"><h3 class="serif">${esc(p.title)}</h3><p>${esc(p.body.slice(0,140))}…</p></div>`).join('')}`:''}
-${st('Services to help you shop')}<div class="svc"><div><h3>How to order</h3><p>Pick your wig, choose your options, then tap Order via WhatsApp or add to cart.</p></div><div><h3>Delivery</h3><p>Free delivery within Nigeria and worldwide delivery available.</p></div><div><h3>Need help?</h3><p>Chat with us directly on WhatsApp.</p><button class="btn" onclick="waChat()">Chat with us</button></div></div>`;sinit();}
+${sctn('trending','Trending now','Our most-loved styles right now.')}${prodPanel()}${promo3()}${sctn('new','New arrivals','Fresh drops you will love.')}${brH()}${sctn('best','Best sellers','Customer favourites, back in stock.')}${featSplit(fp)}${sctn('featured','Featured','Specially picked for you.')}${tm?`<section class="sec">${tm}</section>`:''}${S.posts.length?`<section style="margin-top:34px">${st('Our latest news','Hair tips and inspiration.')}<div class="bl">${S.posts.slice(0,3).map(postCard).join('')}</div><div class="ctr"><a class="pill" href="#blog">View all posts</a></div></section>`:''}`;sinit();}
 function srt(v){sort=v;shop();}
-function shop(){const cats=['All',...catNames()],bs=(S.br||[]).map(x=>x.name);let l=S.products.filter(p=>(cat==='All'||p.category===cat)&&(!brandF||p.brand===brandF));
+function shopQ(v){qv=v.trim().toLowerCase();cat='All';brandF='';dwc();location.hash==='#shop'?shop():location.hash='shop';}
+function shop(){const cats=['All',...catNames()],bs=(S.br||[]).map(x=>x.name);hcl2=cats;
+let l=S.products.filter(p=>(cat==='All'||p.category===cat)&&(!brandF||p.brand===brandF)&&(!qv||(p.name+' '+p.category+' '+(p.brand||'')).toLowerCase().includes(qv)));
 if(sort==='lo')l=[...l].sort((a,b)=>peff(a)-peff(b));if(sort==='hi')l=[...l].sort((a,b)=>peff(b)-peff(a));
-$('#app').innerHTML=`<div class="crumb">Home / Shop${cat!=='All'?' / '+esc(cat):''}${brandF?' / '+esc(brandF):''}</div><div class="bar2"><h2 class="serif" style="margin:0">${cat==='All'?'Shop':esc(cat)}</h2><select onchange="srt(this.value)" style="width:auto"><option value="new" ${sort==='new'?'selected':''}>Newest</option><option value="lo" ${sort==='lo'?'selected':''}>Price: low to high</option><option value="hi" ${sort==='hi'?'selected':''}>Price: high to low</option></select></div>
-<div class="chips">${cats.map((c,i)=>`<button class="chip ${c===cat?'on':''}" onclick="cat=hcl2[${i}];shop()">${esc(c)}</button>`).join('')}</div>
-${bs.length?`<select onchange="brandF=this.value;shop()" style="margin-bottom:10px"><option value="">All brands</option>${bs.map(b=>`<option ${b===brandF?'selected':''}>${esc(b)}</option>`).join('')}</select>`:''}
-<p class="mut">${l.length} products</p><div class="grid">${l.map(cardH).join('')||'<p>No products yet.</p>'}</div>`;hcl2=cats;}
-let hcl2=[];
+$('#app').innerHTML=`${ptitle(cat==='All'?'Shop':cat,[['Home','#home'],['Shop',cat!=='All'?'#shop':'']].concat(cat!=='All'?[[cat,'']]:[]))}<div class="bar2"><span class="mut">Showing ${l.length} results</span><select onchange="srt(this.value)"><option value="new" ${sort==='new'?'selected':''}>Default sorting</option><option value="lo" ${sort==='lo'?'selected':''}>Price: low to high</option><option value="hi" ${sort==='hi'?'selected':''}>Price: high to low</option></select></div>
+<div class="chips">${cats.map((c,i)=>`<button class="chip ${c===cat?'on':''}" onclick="cat=hcl2[${i}];qv='';shop()">${esc(c)}</button>`).join('')}</div>
+${bs.length?`<select onchange="brandF=this.value;shop()" style="margin-bottom:12px"><option value="">All brands</option>${bs.map(b=>`<option ${b===brandF?'selected':''}>${esc(b)}</option>`).join('')}</select>`:''}${qv?`<p class="mut">Search: “${esc(qv)}” <a style="cursor:pointer;color:var(--g)" onclick="qv='';shop()">clear</a></p>`:''}
+<div class="grid">${l.map(cardH).join('')||'<p class="mut">No products found.</p>'}</div>`;}
 function curSel(p,quiet){const V=vars(p);if(!V){if(p.in_stock===false){if(!quiet)alert('Sorry, this item is out of stock');return null}return {label:'',price:peff(p)}}
 const miss=V.attrs.filter(a=>!PV.sel[a.name]);if(miss.length){if(!quiet)alert('Please choose '+miss.map(a=>a.name).join(' and '));return null}
 const v=findVar(p,PV.sel);if(!v||v.stock===false){if(!quiet)alert('Sorry, this option is not available');return null}
@@ -224,60 +237,72 @@ function renderP(){const p=prod(PV.id),V=vars(p),v=V?findVar(p,PV.sel):null,g=ga
 const main=(v&&v.image&&!PV.pick)?v.image:(g[PV.gi]||'');
 let pr=priceCard(p);if(V&&v){const r=vreg(p,v),e=veff(p,v);pr=e<r?`<s>${money(r)}</s> ${money(e)}`:money(e)}
 const out=V?(v&&v.stock===false):p.in_stock===false,stock=V&&!v?'':(out?'Out of stock':'In stock');
-const rel=S.products.filter(x=>x.id!==p.id&&(x.category===p.category||(p.brand&&x.brand===p.brand))).slice(0,8);
+const rel=S.products.filter(x=>x.id!==p.id&&(x.category===p.category||(p.brand&&x.brand===p.brand))).slice(0,4);
 const info=`<table class="tbl">${p.brand?`<tr><td>Brand</td><td>${esc(p.brand)}</td></tr>`:''}<tr><td>Category</td><td>${esc(p.category)}</td></tr>${V?V.attrs.map(a=>`<tr><td>${esc(a.name)}</td><td>${a.values.map(esc).join(', ')}</td></tr>`).join(''):''}</table>`;
-$('#app').innerHTML=`<div class="crumb"><a href="#home">Home</a> / <a href="#shop" onclick="cat='All';brandF=''">Shop</a> / <a href="#shop" onclick="cat='${esc(p.category)}'">${esc(p.category)}</a> / ${esc(p.name)}</div>
+$('#app').innerHTML=`<div class="crumb"><a href="#home">Home</a> / <a href="#shop" onclick="cat='All';brandF='';qv=''">Shop</a> / <a href="#shop" onclick="cat='${esc(p.category)}';qv=''">${esc(p.category)}</a> / ${esc(p.name)}</div>
 <div class="pg"><div><div class="gm" ${main?`style="background-image:url('${esc(main)}')"`:''}>${main?'':'💇‍♀️'}</div>${g.length>1?`<div class="gt">${g.map((u,i)=>`<img src="${esc(u)}" class="${u===main?'on':''}" onclick="gi(${i})" alt="">`).join('')}</div>`:''}</div>
-<div class="pi">${p.brand?`<a class="cat" style="cursor:pointer" onclick="pickBrand('${esc(p.brand)}')">${esc(p.brand)}</a>`:''}<h1 class="serif">${esc(p.name)}</h1><div class="pp">${pr}</div><p class="mut" style="font-size:14px">${esc(p.description)}</p>
+<div class="pi">${p.brand?`<a class="cat" style="cursor:pointer" onclick="pickBrand('${esc(p.brand)}')">${esc(p.brand)}</a>`:''}<h1>${esc(p.name)}</h1><div class="pp">${pr}</div><p class="mut" style="font-size:14px">${esc(p.description)}</p>
 ${V?V.attrs.map((a,ai)=>`<div class="al"><b>${esc(a.name)}</b>${PV.sel[a.name]?': '+esc(PV.sel[a.name]):''}</div><div class="chips">${a.values.map((x,vi)=>`<button class="chip ${PV.sel[a.name]===x?'on':''}" onclick="so(${ai},${vi})">${esc(x)}</button>`).join('')}</div>`).join(''):''}
 ${stock?`<div class="stk ${out?'out':'in'}">${stock}</div>`:''}
-<div class="row" style="border:0"><div class="qty"><button onclick="pq(-1)">−</button>${PV.q}<button onclick="pq(1)">+</button></div></div>
-<button class="btn wa" onclick="orderNow('${p.id}')">💬 Order via WhatsApp</button><button class="btn out" style="width:100%;margin-top:8px" onclick="add('${p.id}')">Add to cart</button>
-<button class="btn ghost" style="width:100%;margin-top:8px" onclick="tw('${p.id}');rp()">${W.includes(p.id)?'♥ Saved to wishlist':'♡ Add to wishlist'}</button></div></div>
-<div class="chips" style="margin-top:26px"><button class="chip ${PV.tab==='d'?'on':''}" onclick="PV.tab='d';rp()">Description</button><button class="chip ${PV.tab==='i'?'on':''}" onclick="PV.tab='i';rp()">Additional information</button></div>
-<div class="post" style="white-space:pre-wrap">${PV.tab==='d'?esc(p.long_description||p.description||'No description yet.'):info}</div>
-${rel.length?`${st('Related products')}<div class="rowh">${rel.map(cardH).join('')}</div>`:''}`;}
+<div class="buy"><div class="qty"><button onclick="pq(-1)">−</button><span>${PV.q}</span><button onclick="pq(1)">+</button></div><button class="btn" onclick="add('${p.id}')">Add to cart</button></div>
+<button class="btn wa" onclick="orderNow('${p.id}')">💬 Order via WhatsApp</button>
+<div class="lnks"><a onclick="tw('${p.id}');rp()">${W.includes(p.id)?'♥ Saved to wishlist':'♡ Add to wishlist'}</a></div>
+<div class="meta"><b>Category:</b> ${esc(p.category)}</div>${p.brand?`<div class="meta"><b>Brand:</b> ${esc(p.brand)}</div>`:''}</div></div>
+<div class="acc"><details class="ac" open><summary>Description</summary><div>${esc(p.long_description||p.description||'No description yet.')}</div></details><details class="ac"><summary>Additional information</summary><div>${info}</div></details></div>
+${rel.length?`<section class="sec">${st('Related products')}<div class="grid">${rel.map(cardH).join('')}</div></section>`:''}`;}
 function orderNow(id){const p=prod(id);if(PV.id!==id){if(vars(p)){location.hash='p-'+id;return}PV={id,sel:{},q:1,gi:0,tab:'d'}}
 const r=curSel(p);if(!r)return;
 const m=`Hello ML Hairline! 👋 I’d like to order:\n\n${p.name}${r.label?' ('+r.label+')':''}\nQty: ${PV.q}\nPrice: ${money(r.price)}\nTotal: ${money(r.price*PV.q)}\n\nMy name:\nMy phone:\nDelivery address:`;
 sb.from('orders').insert({customer_name:'WhatsApp enquiry',phone:'',address:'',items:[{name:p.name,opt:r.label,qty:PV.q}],total:r.price*PV.q,message:m}).then(()=>{});
 window.open(`https://wa.me/${S.cfg.whatsapp}?text=${encodeURIComponent(m)}`,'_blank');}
 function waChat(){window.open(`https://wa.me/${S.cfg.whatsapp}?text=${encodeURIComponent('Hello ML Hairline! 👋 I have a question.')}`,'_blank');}
-function pickBrandX(){}
 function tt(){const d=document.documentElement,n=(d.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))==='dark'?'light':'dark';d.dataset.theme=n;try{localStorage.setItem('mlh_t',n)}catch(e){}$('#tb').textContent=n==='dark'?'☀️':'🌙'}
 function tinit(){let t=null;try{t=localStorage.getItem('mlh_t')}catch(e){}if(t)document.documentElement.dataset.theme=t;const d=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');$('#tb').textContent=d==='dark'?'☀️':'🌙'}
-function add(id){const p=prod(id);if(PV.id!==id)PV={id,sel:{},q:1,gi:0,tab:'d'};const r=curSel(p);if(!r)return;const k=cart.find(c=>c.id===id&&c.v===r.label);k?k.q+=PV.q:cart.push({id,v:r.label,p:r.price,q:PV.q});upd();openCart();}
+function md(){const d=$('#dw');d.classList.toggle('open');if(d.classList.contains('open'))dwt(0)}
+function dwc(){const d=$('#dw');if(d)d.classList.remove('open')}
+function dwt(i){const c=catNames();$('#dwb').innerHTML=i?(c.map(x=>`<a onclick="pickCat('${esc(x)}')">${esc(x)}</a>`).join('')||'<p class="mut" style="padding:16px">No categories yet.</p>'):'<a href="#home">Home</a><a href="#shop">Shop</a><a href="#blog">Blog</a><a onclick="dwc();wl()">♡ Wishlist</a><a href="#cart">Cart</a>';
+document.querySelectorAll('.dwt button').forEach((b,k)=>b.classList.toggle('on',k===i))}
+function add(id){const p=prod(id);if(PV.id!==id)PV={id,sel:{},q:1,gi:0,tab:'d'};const r=curSel(p);if(!r)return;const k=cart.find(c=>c.id===id&&c.v===r.label);k?k.q+=PV.q:cart.push({id,v:r.label,p:r.price,q:PV.q});upd();toast('Added to cart',['View cart','#cart']);}
 function upd(){document.querySelectorAll('.cc').forEach(e=>e.textContent=cart.reduce((a,c)=>a+c.q,0));}
-function chg(i,d){cart[i].q+=d;if(cart[i].q<1)cart.splice(i,1);upd();cartV();}
 const prod=id=>S.products.find(p=>p.id===id);
-const up2=c=>c.p!=null?c.p:prod(c.id).price;const sub=()=>cart.reduce((a,c)=>a+c.q*up2(c),0);
+const up2=c=>c.p!=null?c.p:prod(c.id).price;
+const sub=()=>cart.reduce((a,c)=>a+c.q*up2(c),0);
 const disc=()=>!promo?0:promo.type==='pct'?sub()*promo.value/100:Math.min(+promo.value,sub());
-async function applyPromo(){const c=$('#pc').value.trim().toUpperCase();if(!c)return;const r=await sb.rpc('check_promo',{p_code:c});
-if(r.data&&r.data.length){promo={code:c,type:r.data[0].type,value:r.data[0].value};cartV()}else{promo=null;alert('Invalid or expired promo code');}}
-function openCart(){$('#dr').className='ov open';cartV();}
 function closeOv(){$('#dr').className='ov';}
-function cartV(){
-if(!cart.length){$('#sheet').innerHTML=`<h2 class="serif">Your cart</h2><p>Your cart is empty.</p><button class="btn ghost" onclick="closeOv()">Keep shopping</button>`;return;}
-$('#sheet').innerHTML=`<h2 class="serif" style="margin-top:0">Your cart</h2>${cart.map((c,i)=>{const p=prod(c.id);return `<div class="row"><div><b>${esc(p.name)}</b><br><small>${esc(c.v)} · ${money(up2(c))}</small></div><div class="qty"><button onclick="chg(${i},-1)">−</button>${c.q}<button onclick="chg(${i},1)">+</button></div></div>`}).join('')}
-<div class="pr"><input id="pc" placeholder="Promo code" value="${promo?esc(promo.code):''}"><button class="btn ghost" onclick="applyPromo()">Apply</button></div>
-<div class="row"><span>Subtotal</span><span>${money(sub())}</span></div>${promo?`<div class="row"><span>Discount (${esc(promo.code)})</span><span>−${money(disc())}</span></div>`:''}
-<div class="row"><b>Total</b><b class="price">${money(sub()-disc())}</b></div>
-<div class="form"><input id="cn" placeholder="Your name"><input id="cp" placeholder="Phone number"><textarea id="ca" rows="2" placeholder="Delivery address"></textarea></div>
-<button class="btn wa" onclick="checkout()">Order via WhatsApp</button>`;}
-async function checkout(){const n=$('#cn').value.trim(),ph=$('#cp').value.trim(),a=$('#ca').value.trim();
-if(!n||!ph||!a){alert('Please fill in your name, phone and address.');return;}
+function openCart(){location.hash='cart'}
+function toast(m,l){const t=$('#ts');t.innerHTML=esc(m)+(l?` <a href="${l[1]}">${l[0]}</a>`:'');t.classList.add('show');clearTimeout(window._tt);window._tt=setTimeout(()=>t.classList.remove('show'),2800)}
+function rr(){const h=location.hash;if(h==='#cart')cartPage();else if(h==='#checkout')checkoutPage()}
+function chg(i,d){cart[i].q+=d;if(cart[i].q<1)cart.splice(i,1);upd();rr()}
+function rmc(i){cart.splice(i,1);upd();rr()}
+function clr(){if(confirm('Remove everything from your cart?')){cart=[];promo=null;upd();rr()}}
+async function applyPromo(){const c=$('#pc').value.trim().toUpperCase();if(!c)return;const r=await sb.rpc('check_promo',{p_code:c});
+if(r.data&&r.data.length){promo={code:c,type:r.data[0].type,value:r.data[0].value};rr()}else{promo=null;alert('Invalid or expired coupon code');rr()}}
+const rows=()=>cart.map((c,i)=>{const p=prod(c.id),u=up2(c);return `<div class="cr"><div class="ci"><button class="rm" onclick="rmc(${i})" title="Remove">×</button><div class="thumb big" ${bgi(p)}></div><div><b>${esc(p.name)}</b>${c.v?`<br><small class="mut">${esc(c.v)}</small>`:''}</div></div><div data-l="Price">${money(u)}</div><div><div class="qty"><button onclick="chg(${i},-1)">−</button><span>${c.q}</span><button onclick="chg(${i},1)">+</button></div></div><div class="cs2" data-l="Subtotal">${money(u*c.q)}</div></div>`}).join('');
+const tots=()=>`<div class="tl"><span>Subtotal</span><b>${money(sub())}</b></div>${promo?`<div class="tl"><span>Discount (${esc(promo.code)})</span><b style="color:var(--g)">−${money(disc())}</b></div>`:''}<div class="tl"><span>Delivery</span><b>Free within Nigeria</b></div><div class="tl tot"><span>Total</span><b>${money(sub()-disc())}</b></div>`;
+function cartPage(){const cr=[['Home','#home'],['Cart','']];
+if(!cart.length){$('#app').innerHTML=`${ptitle('Cart',cr)}<div class="empty"><p>Your cart is currently empty.</p><a class="pill" href="#shop">Return to shop</a></div>`;return}
+$('#app').innerHTML=`${ptitle('Cart',cr)}<div class="ct2"><div><div class="cth"><span>Product</span><span>Price</span><span>Quantity</span><span>Subtotal</span></div>${rows()}<div class="cacts"><a class="pill ghost" href="#shop">← Continue shopping</a><button class="pill ghost" onclick="clr()">Clear all</button></div></div>
+<aside class="cb"><div class="cpn"><button class="lnk" onclick="$('#cpw').classList.toggle('open')">Have a coupon? <u>Click here to enter your code</u></button><div class="cpw ${promo?'open':''}" id="cpw"><input id="pc" placeholder="Coupon code" value="${promo?esc(promo.code):''}"><button class="btn sm" onclick="applyPromo()">Apply</button></div></div>${tots()}<a class="btn wa" href="#checkout" style="display:block;margin-top:14px">Proceed to checkout</a></aside></div>`;}
+function checkoutPage(){if(!cart.length){location.hash='cart';return}
+$('#app').innerHTML=`${ptitle('Checkout',[['Home','#home'],['Cart','#cart'],['Checkout','']])}<div class="ck"><div><a class="back" href="#cart">← Back to cart</a><div class="cth"><span>Product</span><span>Price</span><span>Quantity</span><span>Total price</span></div>${rows()}${tots()}</div>
+<div class="ckp"><h2>Order details</h2><b>Payment method:</b><label class="rad"><input type="radio" checked> 💬 Order via WhatsApp</label><p class="mut" style="margin:0 0 4px">You pay after we confirm your order on WhatsApp.</p>
+<label class="f">Full name</label><input id="cn" placeholder="Enter your full name"><label class="f">Phone number</label><input id="cp" placeholder="Enter your phone number"><label class="f">Delivery address</label><textarea id="ca" rows="3" placeholder="Enter your delivery address"></textarea><label class="f">Order notes (optional)</label><input id="cno" placeholder="Anything we should know?"><button class="btn wa" style="margin-top:18px" onclick="checkout()">Place order on WhatsApp</button></div></div>`;}
+async function checkout(){const n=$('#cn').value.trim(),ph=$('#cp').value.trim(),a=$('#ca').value.trim(),no=$('#cno').value.trim();
+if(!n||!ph||!a){alert('Please fill in your name, phone and delivery address.');return;}
 let m=`Hello ML Hairline! 👋 I’d like to place an order:\n\n`;
-cart.forEach((c,i)=>{const p=prod(c.id);m+=`${i+1}. ${p.name} (${c.v}) x${c.q} – ${money(up2(c)*c.q)}\n`;});
-m+=`\nSubtotal: ${money(sub())}\n`;if(promo)m+=`Promo ${promo.code}: −${money(disc())}\n`;
-const t=sub()-disc();m+=`Total: ${money(t)}\n\nName: ${n}\nPhone: ${ph}\nAddress: ${a}`;
+cart.forEach((c,i)=>{const p=prod(c.id);m+=`${i+1}. ${p.name}${c.v?' ('+c.v+')':''} x${c.q} – ${money(up2(c)*c.q)}\n`;});
+m+=`\nSubtotal: ${money(sub())}\n`;if(promo)m+=`Coupon ${promo.code}: −${money(disc())}\n`;
+const t=sub()-disc();m+=`Total: ${money(t)}\n\nName: ${n}\nPhone: ${ph}\nAddress: ${a}`;if(no)m+=`\nNote: ${no}`;
 const u=`https://wa.me/${S.cfg.whatsapp}?text=${encodeURIComponent(m)}`;
 sb.from('orders').insert({customer_name:n,phone:ph,address:a,items:cart.map(c=>({name:prod(c.id).name,opt:c.v,qty:c.q})),total:t,message:m}).then(()=>{});
 window.open(u,'_blank');cart=[];promo=null;upd();
-$('#sheet').innerHTML=`<h2 class="serif">Order sent ✓</h2><p>WhatsApp should have opened with your order. If not, tap below.</p><a class="btn wa" style="display:block;text-align:center;text-decoration:none" target="_blank" href="${u}">Open WhatsApp</a><button class="btn ghost" style="margin-top:8px;width:100%" onclick="closeOv()">Close</button>`;}
+$('#app').innerHTML=`${ptitle('Order sent',[['Home','#home'],['Checkout','']])}<div class="empty"><h2>Thank you, ${esc(n)}! ✓</h2><p>WhatsApp should have opened with your order. If not, tap below.</p><a class="btn wa" style="display:block;max-width:320px;margin:10px auto" target="_blank" href="${u}">Open WhatsApp</a><a class="pill ghost" href="#shop">Continue shopping</a></div>`;scrollTo(0,0);}
 function popupInit(){const P=S.cfg.popup;if(!P.on)return;try{if(sessionStorage.getItem('pp'))return}catch(e){}
 setTimeout(()=>{if($('#dr').classList.contains('open'))return;try{sessionStorage.setItem('pp','1')}catch(e){}
 $('#dr').className='ov open mid';$('#sheet').innerHTML=`<h2 class="serif" style="margin-top:0">${esc(P.title)}</h2><p>${esc(P.text)}</p>${P.code?`<div class="code">${esc(P.code)}</div>`:''}<button class="btn" style="width:100%" onclick="closeOv();location.hash='shop'">Shop now</button><button class="btn ghost" style="width:100%;margin-top:6px" onclick="closeOv()">No thanks</button>`;},(+P.delay||3)*1000);}
-function blog(){$('#app').innerHTML=`${st('The Hair Journal')}${S.posts.map(p=>`<div class="post">${p.image_url?`<img class="pimg" src="${esc(p.image_url)}" alt="">`:''}<h3 class="serif">${esc(p.title)}</h3><small>${new Date(p.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</small><p>${esc(p.body)}</p>${(p.images||[]).map(u=>`<img class="pimg" src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>`).join('')||'<p>No posts yet.</p>'}`;}
+function blog(){$('#app').innerHTML=`${ptitle('The Hair Journal',[['Home','#home'],['Blog','']])}${S.posts.length?`<div class="bl">${S.posts.map(postCard).join('')}</div>`:'<p class="mut" style="text-align:center">No posts yet.</p>'}`;}
+function postPage(id){const p=S.posts.find(x=>x.id===id);if(!p){location.hash='blog';return}const d=new Date(p.created_at),rec=S.posts.filter(x=>x.id!==id).slice(0,4);
+$('#app').innerHTML=`${ptitle('Hair Journal',[['Home','#home'],['Blog','#blog'],['Post','']])}<div class="bp"><article class="art"><span class="tg" style="margin:0">Hair tips</span><h1>${esc(p.title)}</h1><div class="mut">Posted by ML Hairline · ${d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}</div>${p.image_url?`<img class="pimg" src="${esc(p.image_url)}" alt="">`:''}<p>${esc(p.body)}</p>${(p.images||[]).map(u=>`<img class="pimg" src="${esc(u)}" alt="" loading="lazy">`).join('')}</article><aside class="side"><h4>Recent posts</h4>${rec.map(r=>`<div class="rp" onclick="location.hash='post-${r.id}'"><div class="thumb big" ${r.image_url?`style="background-image:url('${esc(r.image_url)}')"`:''}></div><div><b>${esc(r.title)}</b><br><small class="mut">${new Date(r.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</small></div></div>`).join('')||'<p class="mut">No other posts yet.</p>'}</aside></div>`;}
 
 async function login(){const r=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});
 if(r.error){alert(r.error.message);return}user=r.data.user;adminV();}
