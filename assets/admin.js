@@ -3,7 +3,7 @@
 const {SB,esc,money,toast,waLink,fmtDate:FD}=window.ML;const fmtDate=window.ML.fmtDate||(d=>new Date(d).toLocaleDateString('en-NG',{day:'numeric',month:'short',year:'numeric'}));
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let section='dashboard',cache={};
-const SECTIONS=[['dashboard','Dashboard'],['products','Products'],['categories','Categories'],['orders','Orders'],['installments','Instalments'],['payments','Payments'],['customers','Customers'],['promos','Promos'],['testimonials','Reviews'],['posts','Hair Journal'],['hero_slides','Hero slides'],['transformations','Transformations'],['brands','Brands'],['subscribers','Subscribers'],['pages','Policies / Pages'],['settings','Settings']];
+const SECTIONS=[['dashboard','Dashboard'],['products','Products'],['categories','Categories'],['orders','Orders'],['installments','Instalments'],['payments','Payments'],['customers','Customers'],['promos','Promos'],['testimonials','Reviews'],['posts','Hair Journal'],['hero_slides','Hero slides'],['ml_status','ML Status'],['transformations','Transformations'],['brands','Brands'],['subscribers','Subscribers'],['pages','Policies / Pages'],['settings','Settings']];
 const FIELDS={
  products:[['name','Name','text'],['category','Category','text'],['price','Price (₦)','number'],['sale_price','Sale price (₦, 0 = none)','number'],['description','Short description','textarea'],['long_description','Long description','textarea'],['image_url','Main image URL','image'],['tag','Tag','text'],['brand','Brand','text'],['sections','Sections (trending,new,best,featured)','text'],['in_stock','In stock','checkbox']],
  categories:[['name','Name','text'],['description','Description','textarea'],['image_url','Image URL','image']],
@@ -59,7 +59,7 @@ function shell(){
 const main=()=>$('#admin-main');
 async function rows(table,q){try{const d=await SB.select(table,q||'select=*&order=created_at.desc');cache[table]=d||[];return cache[table]}catch(e){main().innerHTML=`<div class="note">Could not load ${esc(table)}: ${esc(e.message)}</div>`;return[]}}
 async function render(){
- ({dashboard:viewDashboard,orders:viewOrders,installments:viewInstallments,payments:viewPayments,customers:viewCustomers,subscribers:viewSubscribers,settings:viewSettings}[section]||(()=>viewCrud(section)))();
+ ({dashboard:viewDashboard,orders:viewOrders,installments:viewInstallments,payments:viewPayments,customers:viewCustomers,subscribers:viewSubscribers,settings:viewSettings,ml_status:viewStatuses}[section]||(()=>viewCrud(section)))();
 }
 async function viewDashboard(){
  let stats={};try{stats=await SB.rpc('admin_stats')||{}}catch(e){}
@@ -219,6 +219,85 @@ async function viewSubscribers(){
  </tbody></table></div>`;
  $$('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Remove subscriber?'))return;
   try{await SB.del('subscribers','id=eq.'+b.dataset.del);render()}catch(e){toast(e.message)}});
+}
+
+/* ---------- ML Status editor (settings.content.ml_statuses, no new table) ---------- */
+async function viewStatuses(){
+ main().innerHTML='<h1>ML Status</h1><p class="mut">Loading statuses…</p>';
+ let settingsRow={},cats=[],prods=[],hero=[];
+ try{const r=await SB.select('settings','select=*&id=eq.1');settingsRow=r[0]||{}}catch(e){main().innerHTML=`<div class="note">Could not load settings: ${esc(e.message)}</div>`;return}
+ try{cats=await SB.select('categories','select=*')}catch(e){}
+ try{prods=await SB.select('products','select=*')}catch(e){}
+ try{hero=await SB.select('hero_slides','select=*')}catch(e){}
+ const content=settingsRow.content||{};
+ const seeded=!(Array.isArray(content.ml_statuses)&&content.ml_statuses.length);
+ let list;
+ if(seeded){
+  const firstImg=(prods[0]||{}).image_url||((hero||[]).find(h=>h&&h.image_url)||{}).image_url||'';
+  list=[{id:'new-in',label:'New In',caption:'Fresh units just landed at ML Hairline. Tap to shop the latest hair.',image_url:firstImg,link:'shop.html',active:true,sort:1}];
+  (cats||[]).slice(0,4).forEach((c,i)=>list.push({id:'cat-'+String(c.name||i).toLowerCase().replace(/[^a-z0-9]+/g,'-'),label:c.name,caption:'Shop the '+c.name+' collection — real photos, honest naira prices.',image_url:c.image_url||firstImg,link:'shop.html?cat='+encodeURIComponent(c.name),active:true,sort:i+2}));
+  list.push({id:'pay-small-small',label:'Pay Small Small',caption:'Start with a deposit and finish at your pace. Approved customers, no interest added by ML Hairline.',image_url:(prods[1]||prods[0]||{}).image_url||firstImg,link:'pay-small-small.html',active:true,sort:99});
+ }else{
+  list=content.ml_statuses.map((x,i)=>({id:String(x.id||('status-'+Date.now()+'-'+i)),label:x.label||'',caption:x.caption||'',image_url:x.image_url||'',link:x.link||'shop.html',active:x.active!==false,sort:+x.sort||i+1})).sort((a,b)=>a.sort-b.sort);
+ }
+ const linkOptions=['shop.html','collections.html','pay-small-small.html','journal.html','account.html',...(cats||[]).map(c=>'shop.html?cat='+encodeURIComponent(c.name))];
+ const draw=()=>{
+  main().innerHTML=`<div class="row"><h1>ML Status</h1><button class="btn sm" id="st-add">+ Add status</button></div>
+  <p class="mut" style="max-width:760px">These are the status circles customers tap on the homepage (like WhatsApp status). Edit label, caption, photo and shop link, switch a status off to hide it, then <b>Save statuses</b>. ${seeded?'Showing starter statuses from your collections — save once to make them yours.':''}</p>
+  <div id="st-list">${list.map((x,i)=>`
+   <form class="panel-card" data-st="${i}" style="margin:16px 0">
+    <div class="row"><h3 style="margin:0">${esc(x.label||'New status')}</h3>
+    <span>${x.image_url?`<img src="${esc(x.image_url)}" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:999px;border:3px solid var(--green2)">`:''}</span></div>
+    <div class="form-grid">
+     <div class="field"><label>Label (shown under circle)</label><input name="label" value="${esc(x.label)}" required></div>
+     <div class="field"><label>Sort order (1 = first)</label><input name="sort" type="number" value="${esc(x.sort)}"></div>
+     <div class="field" style="grid-column:1/-1"><label>Caption (shown in status viewer)</label><textarea name="caption">${esc(x.caption)}</textarea></div>
+     <div class="field"><label>Image URL</label><input name="image_url" value="${esc(x.image_url)}">
+      <input type="file" accept="image/*" data-st-upload="${i}" style="margin-top:8px"><span class="mut small">Upload a photo — it replaces the URL above.</span></div>
+     <div class="field"><label>Shop link (button opens this page)</label><input name="link" value="${esc(x.link)}" list="st-links">
+      <datalist id="st-links">${linkOptions.map(l=>`<option value="${esc(l)}">`).join('')}</datalist>
+      <span class="mut small">Examples: shop.html · pay-small-small.html · shop.html?cat=Luxury</span></div>
+     <div class="field"><label>Active (visible on homepage)</label><input name="active" type="checkbox" ${x.active?'checked':''} style="width:22px;height:22px"></div>
+    </div>
+    <button type="button" class="btn ghost sm" data-st-up="${i}" ${i===0?'disabled':''}>↑ Move up</button>
+    <button type="button" class="btn ghost sm" data-st-down="${i}" ${i===list.length-1?'disabled':''}>↓ Move down</button>
+    <button type="button" class="btn ghost sm" data-st-del="${i}">Delete status</button>
+   </form>`).join('')||'<div class="empty">No statuses yet. Tap “+ Add status”.</div>'}</div>
+  <p id="st-msg" role="status"></p>
+  <button class="btn" id="st-save">Save statuses</button>`;
+  const collect=()=>{$$('#st-list form[data-st]').forEach((f,i)=>{
+    const g=n=>f.querySelector(`[name="${n}"]`);
+    list[i]={id:list[i].id||('status-'+Date.now()+'-'+i),label:g('label').value.trim(),caption:g('caption').value.trim(),image_url:g('image_url').value.trim(),link:g('link').value.trim()||'shop.html',active:g('active').checked,sort:+g('sort').value||i+1};
+  });};
+  $('#st-add').onclick=()=>{collect();list.push({id:'status-'+Date.now(),label:'New status',caption:'',image_url:'',link:'shop.html',active:true,sort:list.length+1});draw();window.scrollTo(0,document.body.scrollHeight)};
+  $$('[data-st-del]').forEach(b=>b.onclick=()=>{collect();if(!confirm('Delete this status?'))return;list.splice(+b.dataset.stDel,1);draw()});
+  $$('[data-st-up]').forEach(b=>b.onclick=()=>{collect();const i=+b.dataset.stUp;[list[i-1],list[i]]=[list[i],list[i-1]];list.forEach((x,k)=>x.sort=k+1);draw()});
+  $$('[data-st-down]').forEach(b=>b.onclick=()=>{collect();const i=+b.dataset.stDown;[list[i+1],list[i]]=[list[i],list[i+1]];list.forEach((x,k)=>x.sort=k+1);draw()});
+  $$('[data-st-upload]').forEach(inp=>inp.addEventListener('change',async()=>{
+   const file=inp.files[0];if(!file)return;toast('Uploading status photo…');
+   try{const path='status/'+Date.now()+'-'+file.name.replace(/[^\w.\-]+/g,'_');
+    const r=await window.ML.fetchT(CFG_URL()+'/storage/v1/object/product-images/'+path,{method:'POST',headers:{'apikey':CFG_KEY(),'Authorization':'Bearer '+SB.token(),'Content-Type':file.type,'x-upsert':'true'},body:file},30000);
+    if(!r.ok)throw new Error('Upload failed — check the photo and try again.');
+    collect();list[+inp.dataset.stUpload].image_url=CFG_URL()+'/storage/v1/object/public/product-images/'+path;draw();toast('Status photo uploaded — now Save statuses');
+   }catch(e){toast(e.message)}}));
+  $('#st-save').onclick=async()=>{
+   collect();
+   const bad=list.find(x=>!x.label||!x.image_url);
+   const msg=$('#st-msg');
+   if(bad){msg.style.color='var(--danger)';msg.textContent='Every status needs a label and a photo (upload one or paste an image URL) before saving.';return}
+   const btn=$('#st-save');btn.disabled=true;btn.textContent='Saving…';
+   try{
+    const fresh=await SB.select('settings','select=*&id=eq.1');
+    const freshContent=(fresh[0]||{}).content||{};
+    const clean=list.map((x,i)=>({id:x.id,label:x.label,caption:x.caption,image_url:x.image_url,link:x.link,active:!!x.active,sort:+x.sort||i+1})).sort((a,b)=>a.sort-b.sort);
+    await SB.update('settings','id=eq.1',{content:Object.assign({},freshContent,{ml_statuses:clean})});
+    list=clean;draw();
+    const m2=$('#st-msg');m2.style.color='var(--green2)';m2.textContent='Statuses saved — they are now live on the homepage.';
+    toast('ML Status saved');
+   }catch(ex){btn.disabled=false;btn.textContent='Save statuses';msg.style.color='var(--danger)';msg.textContent='Could not save: '+ex.message}
+  };
+ };
+ draw();
 }
 async function viewSettings(){
  let s={};try{const r=await SB.select('settings','select=*&id=eq.1');s=r[0]||{}}catch(e){toast(e.message)}

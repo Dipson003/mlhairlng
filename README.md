@@ -17,7 +17,9 @@ Store: `https://dipson003.github.io/mlhairlng/`
 Log in with the owner Supabase account (must pass the `is_admin` database check).
 Admin covers: dashboard, products, categories, orders + status + WhatsApp, instalments
 (overdue/due + WhatsApp reminders), payment verification (confirm/reject receipts),
-customers + instalment approval, promos, reviews, journal, hero slides, transformations,
+customers + instalment approval, promos, reviews, journal, hero slides, ML Status
+(homepage status circles — label/caption/photo/link/active/order, stored in
+settings content, no extra table), transformations,
 brands, subscribers, policies/pages, and settings (WhatsApp, bank transfer, delivery fees,
 Pay Small Small rules, banner/popup).
 
@@ -28,7 +30,7 @@ Pay Small Small rules, banner/popup).
   pages, settings, orders, payments, installments, profiles). `assets/config.js` holds the
   public Supabase URL/publishable key plus a real-data fallback so the store still renders
   if the network fails. Never put a service-role/secret key in this repo.
-- Cart/wishlist: browser localStorage. Theme: light (white dominant, green accent) + dark
+- Cart/wishlist: browser localStorage. Theme: light (white dominant, Fresh Leaf green #1E7A4C accent) + dark
   (neutral charcoal), saved per visitor.
 - Orders: `place_order` RPC with direct `orders` insert fallback, then WhatsApp confirmation.
   No fake card payment — Paystack is not connected yet; checkout says so honestly.
