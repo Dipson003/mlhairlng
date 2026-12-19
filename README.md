@@ -1,0 +1,56 @@
+# ML Hairline – Quality Wigs, Affordable Luxury
+
+Brand-new multi-page e-commerce website (replaces the old single-page site).
+Previous version is preserved in Git history at commit `30c38ea0938b36d9eb1002a9c21f838b10860021`.
+
+## Pages
+`index.html` home · `shop.html` · `product.html?id=…` · `collections.html` · `cart.html` ·
+`checkout.html` · `wishlist.html` · `pay-small-small.html` (instalments) · `account.html`
+(customer dashboard + receipt upload) · `track-order.html` · `journal.html` · `about.html` ·
+`contact.html` · `faq.html` · `policies.html` · `404.html`
+
+## Admin (owner only)
+**`admin.html`** — completely separate page, own login/layout, never linked from the store.
+Once GitHub Pages is enabled: `https://dipson003.github.io/mlhairlng/admin.html`
+Store: `https://dipson003.github.io/mlhairlng/`
+
+Log in with the owner Supabase account (must pass the `is_admin` database check).
+Admin covers: dashboard, products, categories, orders + status + WhatsApp, instalments
+(overdue/due + WhatsApp reminders), payment verification (confirm/reject receipts),
+customers + instalment approval, promos, reviews, journal, hero slides, transformations,
+brands, subscribers, policies/pages, and settings (WhatsApp, bank transfer, delivery fees,
+Pay Small Small rules, banner/popup).
+
+## Architecture
+- No build step. Static HTML/CSS/JS (`assets/style.css`, `assets/app.js`, `assets/admin.js`),
+  GitHub Pages compatible, relative links.
+- Data: existing Supabase project (products, categories, hero slides, testimonials, posts,
+  pages, settings, orders, payments, installments, profiles). `assets/config.js` holds the
+  public Supabase URL/publishable key plus a real-data fallback so the store still renders
+  if the network fails. Never put a service-role/secret key in this repo.
+- Cart/wishlist: browser localStorage. Theme: light (white dominant, green accent) + dark
+  (neutral charcoal), saved per visitor.
+- Orders: `place_order` RPC with direct `orders` insert fallback, then WhatsApp confirmation.
+  No fake card payment — Paystack is not connected yet; checkout says so honestly.
+- Pay Small Small: signed-in + approved customers (`profiles.instalment_ok`), minimum order
+  and deposit % from settings (currently ₦10,000 / 30%), up to 8 weekly / 6 monthly payments
+  after deposit, dated schedule + agreement at checkout, `place_instalment_order` RPC,
+  bank transfer + receipt upload to the `payment-proofs` bucket, admin verification via
+  `confirm_payment` / `reject_payment` / `record_payment`, order released after full payment.
+
+## Enable GitHub Pages
+Repo → Settings → Pages → Build and deployment: **Deploy from a branch** → Branch `main`,
+folder `/ (root)` → Save. Wait a few minutes, then open the store and admin URLs above.
+For a custom domain later: Settings → Pages → Custom domain, then add the DNS records
+GitHub shows at your domain registrar.
+
+## Owner checklist
+- [ ] Enable GitHub Pages (above) and test store + `admin.html` login.
+- [ ] Confirm bank transfer details in Admin → Settings.
+- [ ] Decide Pay Small Small grace period and cancellation/refund deduction; update Terms.
+- [ ] Confirm delivery fees for more states / worldwide, and returns policy wording.
+- [ ] Set up Paystack for card payments, then ask Muse to connect it (never share secret keys in chat).
+- [ ] Add fuller product specs per unit (texture, lace, length, density, grams, cap) and more
+      photos/video (lace macro, ends, inside cap, movement clip) in Admin → Products.
+- [ ] Approve trusted customers for instalments in Admin → Customers.
+- [ ] Custom domain + business email when ready; add analytics/Search Console.

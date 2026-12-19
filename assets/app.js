@@ -1,0 +1,531 @@
+'use strict';
+const CFG=window.ML_CONFIG||{};const FB=CFG.fallback||{};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'₦'+Math.round(+n||0).toLocaleString('en-NG');
+const eff=(p,s)=>{p=+p||0;s=+s||0;return s>0&&s<p?s:p};
+let DB={products:FB.products||[],categories:FB.categories||[],hero_slides:FB.hero_slides||[],testimonials:FB.testimonials||[],posts:FB.posts||[],pages:FB.pages||[],transformations:FB.transformations||[],settings:FB.settings||{}};
+let cart=[];try{cart=JSON.parse(localStorage.getItem('ml_cart')||'[]')}catch(e){}
+let wish=[];try{wish=JSON.parse(localStorage.getItem('ml_wish')||'[]')}catch(e){}
+const saveCart=()=>localStorage.setItem('ml_cart',JSON.stringify(cart));
+const saveWish=()=>localStorage.setItem('ml_wish',JSON.stringify(wish));
+const settings=()=>DB.settings||{};
+const waNum=()=>String(settings().whatsapp||'2348109426005').replace(/\D/g,'');
+const waLink=t=>`https://wa.me/${waNum()}?text=${encodeURIComponent(t)}`;
+const content=()=>settings().content||{};
+const instCfg=()=>{const i=content().inst||{};return{on:i.on!==false,min:+i.min||10000,dep:+i.dep||30,wk:+i.wk||8,mo:+i.mo||6}};
+const deliveryFees=()=>(content().delivery||{}).fees||{Ogun:3000,Lagos:4000,Oyo:4000,Ondo:4700,Osun:4500,Ekiti:4700};
+const bank=()=>content().bank||{};
+function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');document.body.appendChild(t)}t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
+/* Supabase REST + Auth (no CDN dependency) */
+const SB={
+ token(){try{const s=JSON.parse(localStorage.getItem('ml_session')||'null');return s&&s.access_token?s.access_token:null}catch(e){return null}},
+ user(){try{const s=JSON.parse(localStorage.getItem('ml_session')||'null');return s?s.user:null}catch(e){return null}},
+ headers(extra){return Object.assign({'apikey':CFG.supabaseKey,'Authorization':'Bearer '+(this.token()||CFG.supabaseKey),'Content-Type':'application/json'},extra||{})},
+ async req(path,opts){const r=await fetch(CFG.supabaseUrl+path,Object.assign({headers:this.headers(opts&&opts.headers)},opts||{}));const txt=await r.text();let data=null;try{data=txt?JSON.parse(txt):null}catch(e){data=txt}
+  if(!r.ok){const msg=(data&&(data.message||data.msg||data.error_description||data.hint))||('Request failed ('+r.status+')');throw new Error(msg)}return data},
+ select(table,q){return this.req('/rest/v1/'+table+'?'+(q||'select=*'))},
+ insert(table,row){return this.req('/rest/v1/'+table,{method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify(row)})},
+ update(table,q,row){return this.req('/rest/v1/'+table+'?'+q,{method:'PATCH',headers:{'Prefer':'return=representation'},body:JSON.stringify(row)})},
+ del(table,q){return this.req('/rest/v1/'+table+'?'+q,{method:'DELETE'})},
+ rpc(fn,args){return this.req('/rest/v1/rpc/'+fn,{method:'POST',body:JSON.stringify(args||{})})},
+ async auth(path,body){const r=await fetch(CFG.supabaseUrl+'/auth/v1/'+path,{method:'POST',headers:{'apikey':CFG.supabaseKey,'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.msg||d.error_description||d.message||'Authentication failed');return d},
+ async signIn(email,password){const d=await this.auth('token?grant_type=password',{email,password});localStorage.setItem('ml_session',JSON.stringify(d));return d},
+ async signUp(email,password,name){const d=await this.auth('signup',{email,password,data:{full_name:name||''}});if(d.access_token)localStorage.setItem('ml_session',JSON.stringify(d));return d},
+ async signOut(){try{await this.req('/auth/v1/logout',{method:'POST'})}catch(e){}localStorage.removeItem('ml_session')},
+ async uploadProof(file){const u=this.user();const path=(u?u.id:'guest')+'/'+Date.now()+'-'+file.name.replace(/[^\w.\-]+/g,'_');
+  const r=await fetch(CFG.supabaseUrl+'/storage/v1/object/payment-proofs/'+path,{method:'POST',headers:{'apikey':CFG.supabaseKey,'Authorization':'Bearer '+(this.token()||CFG.supabaseKey),'Content-Type':file.type||'application/octet-stream','x-upsert':'true'},body:file});
+  if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.message||'Receipt upload failed')}return path}
+};
+window.ML={SB,esc,money,eff,toast,waLink,waNum,instCfg,deliveryFees,bank,content,settings,get DB(){return DB}};
+async function loadData(){
+ const tables=['products','categories','hero_slides','testimonials','posts','pages','transformations'];
+ await Promise.all(tables.map(async t=>{try{const d=await SB.select(t,'select=*');if(Array.isArray(d)&&d.length)DB[t]=d}catch(e){}}));
+ try{const s=await SB.select('settings','select=*&id=eq.1');if(s&&s[0])DB.settings=s[0]}catch(e){}
+}
+const prodById=id=>DB.products.find(p=>String(p.id)===String(id));
+function variantList(p){const v=p.variants;if(v&&Array.isArray(v.list))return v.list;return[]}
+function unitPrice(item){const p=prodById(item.id);if(!p)return 0;
+ if(item.variant){const v=variantList(p).find(x=>Object.values(x.o||{}).join(' / ')===item.variant);if(v)return eff(v.price,v.sale)}
+ return eff(p.price,p.sale_price)}
+const cartCount=()=>cart.reduce((a,c)=>a+c.q,0);
+const cartTotal=()=>cart.reduce((a,c)=>a+unitPrice(c)*c.q,0);
+function addToCart(id,variant,q){const key=id+'|'+(variant||'');const ex=cart.find(c=>c.key===key);
+ if(ex)ex.q+=(q||1);else cart.push({key,id,variant:variant||'',q:q||1});saveCart();renderChrome();toast('Added to cart');openDrawer()}
+function toggleWish(id){const i=wish.indexOf(id);if(i>=0){wish.splice(i,1);toast('Removed from wishlist')}else{wish.push(id);toast('Saved to wishlist')}saveWish();renderChrome();if(document.body.dataset.page==='wishlist')renderPage();else if(document.body.dataset.page==='product')renderPage()}
+function depositFor(total){const c=instCfg();return Math.ceil(total*c.dep/100/100)*100}
+function productCard(p){const price=eff(p.price,p.sale_price);const sale=price<(+p.price||0);
+ const img=p.image_url||(Array.isArray(p.images)&&p.images[0])||'';
+ return `<article class="card"><a class="ph" href="product.html?id=${encodeURIComponent(p.id)}" aria-label="${esc(p.name)}">${sale?'<span class="tag">Sale</span>':''}<img loading="lazy" src="${esc(img)}" alt="${esc(p.name)}"></a>
+ <div class="bd"><div class="mut small">${esc(p.category||'')}</div><h3 style="margin:.2em 0"><a href="product.html?id=${encodeURIComponent(p.id)}">${esc(p.name)}</a></h3>
+ <div><span class="price">${money(price)}</span>${sale?`<span class="was">${money(p.price)}</span>`:''}</div>
+ ${instCfg().on&&price>=instCfg().min?`<div class="inst-line">or pay small small from ${money(depositFor(price))} deposit</div>`:''}
+ <div class="buy-row" style="margin:14px 0 0"><button class="btn sm" onclick="ML.add(${JSON.stringify(String(p.id))})" ${p.in_stock===false?'disabled':''}>${p.in_stock===false?'Out of stock':'Add to cart'}</button>
+ <button class="icon-btn" aria-label="Save ${esc(p.name)} to wishlist" onclick="ML.wish(${JSON.stringify(String(p.id))})">${wish.includes(String(p.id))?'♥':'♡'}</button></div></div></article>`}
+ML.add=id=>addToCart(id,'',1);ML.wish=id=>toggleWish(String(id));
+function renderChrome(){
+ const page=document.body.dataset.page;if(page==='admin')return;
+ const banner=settings().banner;
+ const head=$('#site-head');if(head)head.innerHTML=`${banner?`<div class="topbar">${esc(banner)}</div>`:''}
+ <div class="wrap nav"><button class="icon-btn burger" aria-label="Open menu" onclick="document.getElementById('mainnav').classList.toggle('open')">☰</button>
+ <a class="logo" href="index.html">ML <em>Hairline</em></a>
+ <nav id="mainnav" aria-label="Main">
+ <a href="shop.html">Shop</a><a href="collections.html">Collections</a><a href="pay-small-small.html">Pay Small Small</a><a href="journal.html">Hair Journal</a><a href="about.html">About</a><a href="contact.html">Contact</a></nav>
+ <div class="nav-actions">
+ <button class="icon-btn" aria-label="Toggle dark mode" onclick="ML.theme()">${document.documentElement.dataset.theme==='dark'?'☀':'☾'}</button>
+ <a class="icon-btn" href="account.html" aria-label="My account">👤</a>
+ <a class="icon-btn" href="wishlist.html" aria-label="Wishlist">♡${wish.length?`<span class="badge">${wish.length}</span>`:''}</a>
+ <button class="icon-btn" aria-label="Open cart" onclick="ML.drawer()">🛍${cartCount()?`<span class="badge">${cartCount()}</span>`:''}</button>
+ </div></div>`;
+ const foot=$('#site-foot');if(foot)foot.innerHTML=`<div class="wrap foot">
+ <div><a class="logo" href="index.html">ML <em>Hairline</em></a><p class="mut">Quality wigs, affordable luxury. Order online or chat with us on WhatsApp — delivery across Nigeria and worldwide on request.</p>
+ <p><a href="${waLink('Hello ML Hairline, I need help choosing hair.')}" target="_blank" rel="noopener">WhatsApp: 0810 942 6005</a></p></div>
+ <div><h3>Shop</h3><a href="shop.html">All hair</a><a href="collections.html">Collections</a><a href="pay-small-small.html">Pay Small Small</a><a href="wishlist.html">Wishlist</a></div>
+ <div><h3>Help</h3><a href="track-order.html">Track my order</a><a href="faq.html">FAQ</a><a href="contact.html">Contact us</a><a href="account.html">My account</a></div>
+ <div><h3>Policies</h3><a href="policies.html#delivery">Delivery</a><a href="policies.html#returns">Returns</a><a href="policies.html#terms">Terms</a><a href="policies.html#privacy">Privacy</a></div></div>
+ <div class="wrap" style="margin-top:26px"><form id="nl-form" style="display:flex;gap:8px;flex-wrap:wrap;max-width:520px">
+ <input id="nl-email" type="email" placeholder="Email for new arrivals & offers" aria-label="Email for newsletter" style="flex:1;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--surface)">
+ <button class="btn sm">Subscribe</button></form><p class="mut small" id="nl-msg" role="status"></p></div>
+ <div class="wrap mut small" style="margin-top:10px">© ${new Date().getFullYear()} ML Hairline. Prices in Nigerian naira (₦).</div>`;
+ const nlf=$('#nl-form');if(nlf)nlf.addEventListener('submit',async e=>{e.preventDefault();const em=$('#nl-email').value.trim();const m=$('#nl-msg');
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){m.textContent='Please enter a valid email address.';return}
+  try{await SB.insert('subscribers',{email:em});m.textContent='Subscribed — welcome to ML Hairline.';$('#nl-email').value=''}
+  catch(ex){m.textContent=/duplicate|unique/i.test(ex.message)?'You are already subscribed.':'Sorry, we could not subscribe you right now.'}});
+ let bn=$('#bottom-nav');if(!bn){bn=document.createElement('nav');bn.id='bottom-nav';bn.className='bottom-nav';bn.setAttribute('aria-label','Quick navigation');document.body.appendChild(bn)}
+ bn.innerHTML=[['index.html','⌂','Home'],['shop.html','🛍','Shop'],['pay-small-small.html','◐','Pay Small'],['wishlist.html','♡','Wishlist'],['account.html','👤','Account']].map(x=>`<a href="${x[0]}"><span>${x[1]}</span>${x[2]}</a>`).join('');
+ let dr=$('#cart-drawer');if(!dr){dr=document.createElement('div');dr.id='cart-drawer';dr.className='drawer';document.body.appendChild(dr)}
+ dr.innerHTML=`<div class="scrim" onclick="ML.drawer(false)"></div><aside class="panel" aria-label="Cart">
+ <div class="row"><h2 style="margin:0">Your cart</h2><button class="icon-btn" aria-label="Close cart" onclick="ML.drawer(false)">✕</button></div>
+ ${cart.length?cart.map((c,i)=>{const p=prodById(c.id);if(!p)return'';return `<div class="line-item"><img src="${esc(p.image_url||'')}" alt="">
+ <div style="flex:1"><b>${esc(p.name)}</b>${c.variant?`<div class="mut small">${esc(c.variant)}</div>`:''}
+ <div class="row"><span>${money(unitPrice(c))} × ${c.q}</span><b>${money(unitPrice(c)*c.q)}</b></div>
+ <div class="qty"><button aria-label="Decrease quantity" onclick="ML.qty(${i},-1)">−</button><span>${c.q}</span><button aria-label="Increase quantity" onclick="ML.qty(${i},1)">+</button></div>
+ <button class="btn ghost sm" onclick="ML.remove(${i})">Remove</button></div></div>`}).join('')
+ +`<div class="totals"><div class="row grand"><span>Subtotal</span><span>${money(cartTotal())}</span></div><p class="mut small">Delivery is calculated at checkout by state. No hidden charges.</p></div>
+ <a class="btn" style="width:100%" href="checkout.html">Checkout</a><p style="text-align:center"><a href="cart.html">View full cart</a></p>`
+ :'<div class="empty"><p>Your cart is empty.</p><a class="btn" href="shop.html">Shop hair</a></div>'}</aside>`;
+ if(!$('#wa-float')){const a=document.createElement('a');a.id='wa-float';a.className='wa-float';a.target='_blank';a.rel='noopener';a.textContent='Chat on WhatsApp';document.body.appendChild(a)}
+ $('#wa-float').href=waLink('Hello ML Hairline, I need help choosing hair.');
+ const pop=settings().popup||{};
+ if(pop.on&&!sessionStorage.getItem('ml_popup')&&!$('#ml-popup')){
+  const d=document.createElement('div');d.id='ml-popup';d.className='drawer open';
+  d.innerHTML=`<div class="scrim"></div><div class="panel" style="right:auto;left:50%;top:50%;transform:translate(-50%,-50%);height:auto;border-radius:22px;width:min(420px,92vw)" role="dialog" aria-label="Announcement">
+  <button class="icon-btn" style="float:right" aria-label="Close" onclick="sessionStorage.setItem('ml_popup','1');document.getElementById('ml-popup').remove()">✕</button>
+  <h2>${esc(pop.title||'ML Hairline')}</h2><p class="mut">${esc(pop.text||'')}</p>
+  ${pop.code?`<p>Use code <b>${esc(pop.code)}</b> at checkout.</p>`:''}
+  <a class="btn" href="shop.html">Shop now</a></div>`;
+  setTimeout(()=>document.body.appendChild(d),(+pop.delay||4)*1000);
+ }
+}
+ML.theme=()=>{const d=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=d;localStorage.setItem('ml_theme',d);renderChrome()};
+ML.drawer=(open=true)=>{const d=$('#cart-drawer');if(d)d.classList.toggle('open',open)};
+function openDrawer(){renderChrome();ML.drawer(true)}
+ML.qty=(i,d)=>{cart[i].q+=d;if(cart[i].q<1)cart.splice(i,1);saveCart();renderChrome();ML.drawer(true);if(['cart','checkout'].includes(document.body.dataset.page))renderPage()};
+ML.remove=i=>{cart.splice(i,1);saveCart();renderChrome();ML.drawer(true);if(['cart','checkout'].includes(document.body.dataset.page))renderPage()};
+/* ---------- Pages ---------- */
+const app=()=>$('#app');
+function stars(n){n=Math.round(+n||0);return '★★★★★'.slice(0,n)+'☆☆☆☆☆'.slice(0,5-n)}
+function pageHome(){
+ const hero=DB.hero_slides[DB.hero_slides.length-1]||DB.hero_slides[0]||{};
+ const featured=DB.products.slice(0,4);
+ app().innerHTML=`<div class="wrap">
+ <div class="hero"><div><div class="eyebrow">${esc(hero.kicker||'Quality wigs · Affordable luxury')}</div>
+ <h1>${esc((hero.title||'Styled to turn heads.').trim())}</h1>
+ <p class="lede">${esc(hero.subtitle||'Real ML Hairline units, honest prices in naira, and pay-small-small plans for approved customers.')}</p>
+ <div class="buy-row"><a class="btn" href="shop.html">Shop now</a><a class="btn ghost" href="pay-small-small.html">Pay small small</a></div>
+ <div class="trust"><span>✓ Real product photos</span><span>✓ WhatsApp support</span><span>✓ Delivery by state, shown upfront</span><span>✓ Order tracking</span></div></div>
+ <div class="hero-img"><img src="${esc(hero.image_url||(featured[0]||{}).image_url||'')}" alt="ML Hairline wig"></div></div>
+ <section class="block"><div class="sec-head"><div><div class="eyebrow">Collections</div><h2>Shop by collection</h2></div><a href="collections.html">View all →</a></div>
+ <div class="grid c4">${DB.categories.map(c=>`<a class="cat-card" href="shop.html?cat=${encodeURIComponent(c.name)}"><img loading="lazy" src="${esc(c.image_url||'')}" alt="${esc(c.name)} collection"><span>${esc(c.name)}</span></a>`).join('')}</div></section>
+ <section class="block"><div class="sec-head"><div><div class="eyebrow">Best sellers</div><h2>Most loved units</h2></div><a href="shop.html">Shop all →</a></div>
+ <div class="grid c4">${featured.map(productCard).join('')}</div></section>
+ <section class="block"><div class="strip"><div><div class="eyebrow">Pay Small Small</div><h2>Start with a deposit, finish at your pace</h2>
+ <p class="mut">Approved customers can start from ${instCfg().dep}% deposit on orders from ${money(instCfg().min)}, then pay weekly (up to ${instCfg().wk}) or monthly (up to ${instCfg().mo}). Your order is released after your final payment is verified — no interest added by ML Hairline.</p>
+ <a class="btn" href="pay-small-small.html">See how it works</a></div>
+ <div class="panel-card"><h3>Example</h3>${(()=>{const p=featured[0];if(!p)return'';const t=eff(p.price,p.sale_price),d=depositFor(t);return `<p>${esc(p.name)} — <b>${money(t)}</b></p><div class="row"><span>Deposit today</span><b>${money(d)}</b></div><div class="row"><span>Then 4 weekly payments</span><b>${money(Math.ceil((t-d)/4))}</b></div><p class="mut small">Exact schedule with dates is shown at checkout before you agree.</p>`})()}</div></div></section>
+ ${DB.testimonials.length?`<section class="block"><div class="sec-head"><div><div class="eyebrow">Customer reviews</div><h2>What our customers say</h2></div></div>
+ <div class="grid c3">${DB.testimonials.map(t=>`<div class="review"><div class="stars" aria-label="${esc(t.rating)} out of 5 stars">${stars(t.rating)}</div><p>“${esc(t.text)}”</p><b>${esc(t.name)}</b> <span class="mut">· ${esc(t.location||'')}</span></div>`).join('')}</div></section>`:''}
+ ${DB.posts.length?`<section class="block"><div class="sec-head"><div><div class="eyebrow">Hair Journal</div><h2>Guides &amp; care tips</h2></div><a href="journal.html">Read all →</a></div>
+ <div class="grid c3">${DB.posts.slice(0,3).map(postCard).join('')}</div></section>`:''}
+ </div>`;
+}
+function postCard(p){return `<article class="card"><a class="ph" href="journal.html#post-${esc(p.id)}"><img loading="lazy" src="${esc(p.image_url||'')}" alt=""></a><div class="bd"><h3><a href="journal.html#post-${esc(p.id)}">${esc(p.title)}</a></h3><a href="journal.html#post-${esc(p.id)}">Read guide →</a></div></article>`}
+let shopState={q:'',cat:'All',sort:'featured',sale:false,stock:false};
+function pageShop(){
+ const params=new URLSearchParams(location.search);if(params.get('cat'))shopState.cat=params.get('cat');
+ app().innerHTML=`<div class="wrap"><div style="padding-top:34px"><div class="eyebrow">Shop</div><h1>Shop ML Hairline</h1>
+ <p class="lede">Every price in naira, every photo a real unit. Filter by collection or search by name.</p></div>
+ <div class="toolbar"><div class="grow"><input type="search" id="sq" placeholder="Search hair…" aria-label="Search products" value="${esc(shopState.q)}"></div>
+ <select id="ssort" aria-label="Sort products"><option value="featured">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="name">Name A–Z</option></select>
+ <label class="chip" style="display:inline-flex;align-items:center;gap:8px"><input type="checkbox" id="ssale" ${shopState.sale?'checked':''}> On sale</label>
+ <label class="chip" style="display:inline-flex;align-items:center;gap:8px"><input type="checkbox" id="sstock" ${shopState.stock?'checked':''}> In stock</label></div>
+ <div class="chips" role="group" aria-label="Collections">${['All',...DB.categories.map(c=>c.name)].map(c=>`<button class="chip ${shopState.cat===c?'on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+ <p class="mut" id="scount" role="status"></p><div class="grid c4" id="sgrid"></div></div>`;
+ $('#ssort').value=shopState.sort;
+ const draw=()=>{let list=DB.products.filter(p=>(shopState.cat==='All'||p.category===shopState.cat)
+   &&(!shopState.q||(p.name+' '+(p.description||'')+' '+(p.category||'')).toLowerCase().includes(shopState.q.toLowerCase()))
+   &&(!shopState.sale||eff(p.price,p.sale_price)<(+p.price||0))
+   &&(!shopState.stock||p.in_stock!==false));
+  if(shopState.sort==='low')list.sort((a,b)=>eff(a.price,a.sale_price)-eff(b.price,b.sale_price));
+  if(shopState.sort==='high')list.sort((a,b)=>eff(b.price,b.sale_price)-eff(a.price,a.sale_price));
+  if(shopState.sort==='name')list.sort((a,b)=>a.name.localeCompare(b.name));
+  $('#scount').textContent=list.length+' product'+(list.length===1?'':'s');
+  $('#sgrid').innerHTML=list.length?list.map(productCard).join(''):`<div class="empty" style="grid-column:1/-1"><h3>No hair matches that search</h3><p>Try another name or collection, or ask us on WhatsApp — new stock arrives often.</p><a class="btn wa" target="_blank" rel="noopener" href="${waLink('Hello ML Hairline, I am looking for a specific wig.')}">Ask on WhatsApp</a></div>`};
+ draw();
+ $('#sq').addEventListener('input',e=>{shopState.q=e.target.value;draw()});
+ $('#ssort').addEventListener('change',e=>{shopState.sort=e.target.value;draw()});
+ $('#ssale').addEventListener('change',e=>{shopState.sale=e.target.checked;draw()});
+ $('#sstock').addEventListener('change',e=>{shopState.stock=e.target.checked;draw()});
+ $$('[data-cat]').forEach(b=>b.addEventListener('click',()=>{shopState.cat=b.dataset.cat;$$('[data-cat]').forEach(x=>x.classList.toggle('on',x===b));draw()}));
+}
+function pageCollections(){
+ app().innerHTML=`<div class="wrap"><div style="padding-top:34px"><div class="eyebrow">Collections</div><h1>Collections</h1></div>
+ <div class="grid c4" style="padding:24px 0 10px">${DB.categories.map(c=>{const n=DB.products.filter(p=>p.category===c.name).length;
+ return `<a class="cat-card" href="shop.html?cat=${encodeURIComponent(c.name)}"><img loading="lazy" src="${esc(c.image_url||'')}" alt="${esc(c.name)}"><span>${esc(c.name)}${n?' · '+n:''}</span></a>`}).join('')}</div>
+ ${DB.categories.map(c=>{const list=DB.products.filter(p=>p.category===c.name);if(!list.length)return'';
+ return `<section class="block"><div class="sec-head"><h2>${esc(c.name)}</h2><a href="shop.html?cat=${encodeURIComponent(c.name)}">View collection →</a></div><div class="grid c4">${list.map(productCard).join('')}</div></section>`}).join('')}</div>`;
+}
+let pdp={variant:'',qty:1,img:0};
+function pageProduct(){
+ const id=new URLSearchParams(location.search).get('id');const p=prodById(id)||DB.products[0];
+ if(!p){app().innerHTML='<div class="wrap"><div class="empty">Product not found. <a href="shop.html">Back to shop</a></div></div>';return}
+ const vars=variantList(p);const attrs=(p.variants&&p.variants.attrs)||[];
+ if(vars.length&&!pdp.variant)pdp.variant=Object.values(vars[0].o||{}).join(' / ');
+ const v=vars.find(x=>Object.values(x.o||{}).join(' / ')===pdp.variant);
+ const price=v?eff(v.price,v.sale):eff(p.price,p.sale_price);
+ const was=v?(+v.price||0):(+p.price||0);
+ const imgs=[...new Set([v&&v.image,p.image_url,...(Array.isArray(p.images)?p.images:[])].filter(Boolean))];
+ const main=imgs[Math.min(pdp.img,imgs.length-1)]||'';
+ const related=DB.products.filter(x=>x.id!==p.id).slice(0,4);
+ app().innerHTML=`<div class="wrap"><p class="mut small" style="padding-top:20px"><a href="index.html">Home</a> / <a href="shop.html">Shop</a> / ${esc(p.category||'')} / <b>${esc(p.name)}</b></p>
+ <div class="pdp"><div class="gallery"><div class="main"><img src="${esc(main)}" alt="${esc(p.name)}"></div>
+ <div class="thumbs">${imgs.map((im,i)=>`<button class="${i===pdp.img?'on':''}" aria-label="View photo ${i+1}" onclick="ML.pdpImg(${i})"><img src="${esc(im)}" alt=""></button>`).join('')}</div></div>
+ <div><div class="mut">${esc(p.category||'')}</div><h1 style="font-size:clamp(2rem,4vw,3rem)">${esc(p.name)}</h1>
+ <div><span class="price" style="font-size:1.6rem">${money(price)}</span>${price<was?`<span class="was">${money(was)}</span>`:''}
+ <span class="pill" style="margin-left:10px">${p.in_stock===false?'Out of stock':'In stock'}</span></div>
+ ${p.description?`<p class="lede">${esc(p.description)}</p>`:''}
+ ${attrs.map(a=>`<div><b>${esc(a.name)}</b><div class="opt-row">${(a.values||[]).map(val=>`<button class="chip ${pdp.variant.includes(val)?'on':''}" onclick="ML.pdpVar(${JSON.stringify(val)})">${esc(val)}</button>`).join('')}</div></div>`).join('')}
+ <div class="row" style="justify-content:flex-start;gap:16px"><b>Quantity</b>
+ <span class="qty"><button aria-label="Decrease" onclick="ML.pdpQty(-1)">−</button><span>${pdp.qty}</span><button aria-label="Increase" onclick="ML.pdpQty(1)">+</button></span></div>
+ <div class="buy-row"><button class="btn" ${p.in_stock===false?'disabled':''} onclick="ML.pdpAdd(false)">Add to cart</button>
+ <button class="btn ghost" ${p.in_stock===false?'disabled':''} onclick="ML.pdpAdd(true)">Buy now</button>
+ <button class="icon-btn" aria-label="Save to wishlist" onclick="ML.wish(${JSON.stringify(String(p.id))})">${wish.includes(String(p.id))?'♥':'♡'}</button></div>
+ ${instCfg().on&&price>=instCfg().min?`<div class="note"><b>Pay Small Small:</b> start from <b>${money(depositFor(price))}</b> deposit today, then weekly or monthly. <a href="pay-small-small.html" style="text-decoration:underline">How it works</a> · <a href="account.html" style="text-decoration:underline">Request approval</a></div>`:''}
+ <p><a class="btn wa" target="_blank" rel="noopener" href="${waLink('Hello ML Hairline, I have a question about '+p.name+' ('+money(price)+').')}">Ask about this unit on WhatsApp</a></p>
+ <details open><summary>Delivery &amp; returns</summary><p class="mut">Delivery fees by state are shown at checkout before you pay (e.g. Ogun ${money(deliveryFees().Ogun||3000)}, Lagos ${money(deliveryFees().Lagos||4000)}). Other states and worldwide delivery are confirmed on WhatsApp. See our <a href="policies.html#returns" style="text-decoration:underline">returns policy</a>.</p></details>
+ ${p.long_description?`<details><summary>Details</summary><p class="mut">${esc(p.long_description)}</p></details>`:''}
+ <details><summary>Care tips</summary><p class="mut">Detangle gently from ends to roots, wash with sulphate-free shampoo, air-dry on a stand, and store away from direct sunlight. See the <a href="journal.html" style="text-decoration:underline">Hair Journal</a> for full guides.</p></details>
+ </div></div>
+ <section class="block"><h2>You may also like</h2><div class="grid c4">${related.map(productCard).join('')}</div></section></div>`;
+ ML._pdp=p;
+}
+ML.pdpImg=i=>{pdp.img=i;pageProduct()};
+ML.pdpVar=val=>{const p=ML._pdp;const v=variantList(p).find(x=>Object.values(x.o||{}).includes(val));if(v){pdp.variant=Object.values(v.o||{}).join(' / ');pdp.img=0}pageProduct()};
+ML.pdpQty=d=>{pdp.qty=Math.max(1,pdp.qty+d);pageProduct()};
+ML.pdpAdd=now=>{addToCart(String(ML._pdp.id),pdp.variant,pdp.qty);if(now)location.href='checkout.html'};
+function cartRows(editable){return cart.map((c,i)=>{const p=prodById(c.id);if(!p)return'';
+ return `<div class="line-item"><img src="${esc(p.image_url||'')}" alt=""><div style="flex:1"><b>${esc(p.name)}</b>${c.variant?`<div class="mut small">${esc(c.variant)}</div>`:''}
+ <div class="row"><span>${money(unitPrice(c))} × ${c.q}</span><b>${money(unitPrice(c)*c.q)}</b></div>
+ ${editable?`<div class="qty"><button aria-label="Decrease" onclick="ML.qty(${i},-1)">−</button><span>${c.q}</span><button aria-label="Increase" onclick="ML.qty(${i},1)">+</button></div> <button class="btn ghost sm" onclick="ML.remove(${i})">Remove</button>`:''}
+ </div></div>`}).join('')}
+function pageCart(){
+ app().innerHTML=`<div class="wrap"><div style="padding-top:34px"><h1>Your cart</h1></div>
+ ${cart.length?`<div class="two-col"><div class="panel-card">${cartRows(true)}</div>
+ <div class="panel-card"><h3>Order summary</h3><div class="totals"><div class="row"><span>Subtotal</span><b>${money(cartTotal())}</b></div>
+ <div class="row"><span>Delivery</span><span class="mut">Calculated at checkout</span></div>
+ <div class="row grand"><span>Total before delivery</span><span>${money(cartTotal())}</span></div></div>
+ <a class="btn" style="width:100%" href="checkout.html">Checkout</a>
+ <p class="mut small">Or pay small small at checkout if your account is approved.</p></div></div>`
+ :'<div class="empty"><h3>Your cart is empty</h3><a class="btn" href="shop.html">Shop hair</a></div>'}</div>`;
+}
+function pageWishlist(){
+ const list=DB.products.filter(p=>wish.includes(String(p.id)));
+ app().innerHTML=`<div class="wrap"><div style="padding-top:34px"><h1>Wishlist</h1></div>
+ ${list.length?`<div class="grid c4" style="padding:20px 0">${list.map(productCard).join('')}</div>`
+ :'<div class="empty"><h3>Nothing saved yet</h3><p>Tap the heart on any unit to save it here.</p><a class="btn" href="shop.html">Shop hair</a></div>'}</div>`;
+}
+/* ---------- Checkout & installments ---------- */
+function schedule(total,deposit,freq,count){
+ const rem=total-deposit,base=Math.floor(rem/count),rows=[{seq:0,due:new Date(),amount:deposit}];
+ for(let i=1;i<=count;i++){const d=new Date();if(freq==='weekly')d.setDate(d.getDate()+7*i);else d.setMonth(d.getMonth()+i);
+  rows.push({seq:i,due:d,amount:i===count?rem-base*(count-1):base})}
+ return rows;
+}
+ML.schedule=schedule;
+const fmtDate=d=>new Date(d).toLocaleDateString('en-NG',{day:'numeric',month:'short',year:'numeric'});
+let co={state:'Ogun',method:'full',freq:'weekly',count:4,deposit:0,promo:null,profile:null,checked:false};
+async function loadProfile(){const u=SB.user();if(!u){co.profile=null;return null}
+ try{const r=await SB.select('profiles','select=*&id=eq.'+u.id);co.profile=(r&&r[0])||null}catch(e){co.profile=null}return co.profile}
+function deliveryFee(){const f=deliveryFees();return Object.prototype.hasOwnProperty.call(f,co.state)?+f[co.state]:null}
+function grandTotal(){const d=deliveryFee();return cartTotal()+(d||0)-(co.promo?promoDiscount():0)}
+function promoDiscount(){if(!co.promo)return 0;const t=cartTotal();
+ return co.promo.type==='percent'?Math.round(t*(+co.promo.value||0)/100):Math.min(t,+co.promo.value||0)}
+async function pageCheckout(){
+ if(!cart.length){app().innerHTML='<div class="wrap"><div class="empty" style="margin-top:40px"><h3>Your cart is empty</h3><a class="btn" href="shop.html">Shop hair</a></div></div>';return}
+ if(!co.checked){co.checked=true;await loadProfile()}
+ const fees=deliveryFees();const states=[...Object.keys(fees),'Other state in Nigeria','Outside Nigeria'];
+ const total=grandTotal();const cfg=instCfg();
+ if(!co.deposit||co.deposit<depositFor(total)||co.deposit>=total)co.deposit=depositFor(total);
+ const user=SB.user();const approved=!!(co.profile&&co.profile.instalment_ok);
+ const eligible=cfg.on&&user&&approved&&deliveryFee()!==null&&total>=cfg.min;
+ if(co.method==='inst'&&!eligible)co.method='full';
+ const rows=schedule(total,co.deposit,co.freq,co.count);
+ app().innerHTML=`<div class="wrap"><div style="padding-top:34px"><h1>Checkout</h1><p class="lede">Guest checkout — no account needed to pay in full. Totals are shown before you confirm.</p></div>
+ <div class="two-col"><form id="co-form" novalidate>
+ <div class="panel-card"><h3>Your details</h3>
+ <div class="field"><label for="cn">Full name</label><input id="cn" autocomplete="name" required value="${esc((co.profile&&co.profile.full_name)||'')}"></div>
+ <div class="field"><label for="cp">Phone / WhatsApp number</label><input id="cp" type="tel" autocomplete="tel" required value="${esc((co.profile&&co.profile.phone)||'')}"></div>
+ <div class="form-grid"><div class="field"><label for="cs">State</label><select id="cs">${states.map(s=>`<option ${s===co.state?'selected':''}>${esc(s)}</option>`).join('')}</select></div>
+ <div class="field"><label for="cci">City / town</label><input id="cci" autocomplete="address-level2" required></div></div>
+ <div class="field"><label for="ca">Delivery address</label><textarea id="ca" autocomplete="street-address" required></textarea></div>
+ <div class="field"><label for="cno">Note (optional)</label><input id="cno" placeholder="Anything we should know?"></div></div>
+ <div class="panel-card" style="margin-top:20px"><h3>How would you like to pay?</h3>
+ <label class="radio-card ${co.method==='full'?'on':''}"><input type="radio" name="pm" value="full" ${co.method==='full'?'checked':''}>
+ <span><b>Pay in full</b><br><span class="mut">Confirm on WhatsApp, then pay by bank transfer. Card payment (Paystack) is coming soon — we will never ask for card details on WhatsApp.</span></span></label>
+ <label class="radio-card ${co.method==='inst'?'on':''}"><input type="radio" name="pm" value="inst" ${co.method==='inst'?'checked':''} ${eligible?'':'disabled'}>
+ <span><b>Pay Small Small (instalments)</b><br><span class="mut">${eligible?`Deposit from ${money(depositFor(total))} today. Order released after final verified payment.`
+ :!user?'Sign in and get approved first — <a href="account.html" style="text-decoration:underline">create an account</a>.'
+ :!approved?'Available to approved customers. <a href="account.html" style="text-decoration:underline">Request approval in your account</a>.'
+ :deliveryFee()===null?'Available for states with a listed delivery fee; other locations are confirmed on WhatsApp first.'
+ :'Available on orders from '+money(cfg.min)+'.'}</span></span></label>
+ <div id="inst-box">${co.method==='inst'?`
+  <div class="form-grid"><div class="field"><label for="ifreq">Pay</label><select id="ifreq"><option value="weekly" ${co.freq==='weekly'?'selected':''}>Weekly</option><option value="monthly" ${co.freq==='monthly'?'selected':''}>Monthly</option></select></div>
+  <div class="field"><label for="icount">Payments after deposit</label><select id="icount">${Array.from({length:co.freq==='weekly'?cfg.wk:cfg.mo},(_,i)=>`<option value="${i+1}" ${i+1===co.count?'selected':''}>${i+1}</option>`).join('')}</select></div></div>
+  <div class="field"><label for="idep">Deposit today: <b id="idep-label">${money(co.deposit)}</b> <span class="mut">(minimum ${money(depositFor(total))})</span></label>
+  <input type="range" id="idep" min="${depositFor(total)}" max="${Math.max(depositFor(total),total-1000)}" step="100" value="${co.deposit}"></div>
+  <table aria-label="Payment schedule"><thead><tr><th>Payment</th><th>Due date</th><th style="text-align:right">Amount</th></tr></thead>
+  <tbody>${rows.map(r=>`<tr><td>${r.seq===0?'Deposit (today)':'Payment '+r.seq}</td><td>${fmtDate(r.due)}</td><td style="text-align:right"><b>${money(r.amount)}</b></td></tr>`).join('')}
+  <tr><td colspan="2"><b>Total</b></td><td style="text-align:right"><b>${money(rows.reduce((a,r)=>a+r.amount,0))}</b></td></tr></tbody></table>
+  <label class="radio-card" style="margin-top:14px"><input type="checkbox" id="iagree"><span>I agree: my order is released after my final payment is verified. If I miss payments, ML Hairline may cancel the plan under the terms in <a href="policies.html#terms" style="text-decoration:underline">Terms</a>.</span></label>`
+ :''}</div>
+ <p class="mut" id="co-err" role="alert" style="color:var(--danger)"></p>
+ <button class="btn wa" style="width:100%" type="submit" id="co-btn">${co.method==='inst'?'Start my plan':'Place order on WhatsApp'}</button>
+ </div></form>
+ <aside class="panel-card"><h3>Order summary</h3>${cartRows(false)}
+ <div class="field" style="margin-top:16px"><label for="promo">Promo code</label><div style="display:flex;gap:8px"><input id="promo" placeholder="Code"><button type="button" class="btn ghost sm" id="promo-btn">Apply</button></div>
+ ${co.promo?`<p class="inst-line">Promo ${esc(co.promo.code)} applied: −${money(promoDiscount())}</p>`:''}</div>
+ <div class="totals"><div class="row"><span>Subtotal</span><b>${money(cartTotal())}</b></div>
+ ${co.promo?`<div class="row"><span>Promo</span><b>−${money(promoDiscount())}</b></div>`:''}
+ <div class="row"><span>Delivery (${esc(co.state)})</span><b>${deliveryFee()===null?'Confirmed on WhatsApp':deliveryFee()===0?'Free':money(deliveryFee())}</b></div>
+ <div class="row grand"><span>Total${deliveryFee()===null?' + delivery':''}</span><span>${money(total)}</span></div></div>
+ ${bank().bank?`<div class="note"><b>Bank transfer</b><br>${esc(bank().bank)} · ${esc(bank().holder||'')}${bank().number?'<br><b style="font-size:1.1rem;letter-spacing:.04em">'+esc(bank().number)+'</b>':'<br><span class="mut">Account number confirmed on WhatsApp.</span>'}</div>`:''}
+ </aside></div></div>`;
+ $('#cs').addEventListener('change',e=>{co.state=e.target.value;pageCheckout()});
+ $$('input[name=pm]').forEach(r=>r.addEventListener('change',()=>{co.method=r.value;pageCheckout()}));
+ const f=$('#ifreq');if(f)f.addEventListener('change',()=>{co.freq=f.value;co.count=Math.min(co.count,co.freq==='weekly'?cfg.wk:cfg.mo);pageCheckout()});
+ const c=$('#icount');if(c)c.addEventListener('change',()=>{co.count=+c.value;pageCheckout()});
+ const dep=$('#idep');if(dep)dep.addEventListener('input',()=>{co.deposit=+dep.value;$('#idep-label').textContent=money(co.deposit)});
+ if(dep)dep.addEventListener('change',()=>pageCheckout());
+ $('#promo-btn').addEventListener('click',async()=>{const code=$('#promo').value.trim().toUpperCase();if(!code)return;
+  try{const r=await SB.rpc('check_promo',{p_code:code});if(r&&r.length){co.promo={code,type:r[0].type,value:r[0].value};toast('Promo applied')}else{co.promo=null;toast('Invalid or expired promo code')}}catch(e){toast('Promo check unavailable right now')}pageCheckout()});
+ $('#co-form').addEventListener('submit',submitOrder);
+}
+async function submitOrder(e){
+ e.preventDefault();const err=$('#co-err');err.textContent='';
+ const n=$('#cn').value.trim(),ph=$('#cp').value.trim(),ci=$('#cci').value.trim(),a=$('#ca').value.trim(),no=$('#cno').value.trim();
+ if(!n||!ph||!ci||!a){err.textContent='Please fill in your name, phone, city and address.';return}
+ if(ph.replace(/\D/g,'').length<10){err.textContent='Please enter a valid phone / WhatsApp number.';return}
+ const total=grandTotal(),d=deliveryFee(),inst=co.method==='inst';
+ if(inst&&!$('#iagree').checked){err.textContent='Please tick the agreement box to start your plan.';return}
+ const btn=$('#co-btn');btn.disabled=true;btn.textContent='Placing order…';
+ const items=cart.map(c=>{const p=prodById(c.id);return{name:p.name,opt:c.variant,qty:c.q,price:unitPrice(c)}});
+ let msg=`Hello ML Hairline! I would like to place an order:\n\n`+items.map((it,i)=>`${i+1}. ${it.name}${it.opt?' ('+it.opt+')':''} x${it.qty} – ${money(it.price*it.qty)}`).join('\n')
+  +`\n\nSubtotal: ${money(cartTotal())}`+(co.promo?`\nPromo ${co.promo.code}: −${money(promoDiscount())}`:'')
+  +`\nDelivery: ${d===null?'To be confirmed on WhatsApp':money(d)}\nTotal: ${money(total)}${d===null?' (plus delivery)':''}`
+  +`\n\nName: ${n}\nPhone: ${ph}\nState: ${co.state}\nCity: ${ci}\nAddress: ${a}`+(no?`\nNote: ${no}`:'');
+ if(inst){const rows=schedule(total,co.deposit,co.freq,co.count);
+  msg+=`\n\nPAY SMALL SMALL PLAN (${co.freq})\nDeposit today: ${money(co.deposit)}\n`+rows.slice(1).map(r=>`${fmtDate(r.due)}: ${money(r.amount)}`).join('\n')+`\nOrder released after full payment.`}
+ const addr=`${a}, ${ci}, ${co.state}`;
+ let code='',oid='';
+ try{
+  if(inst){const r=await SB.rpc('place_instalment_order',{p_name:n,p_phone:ph,p_address:addr,p_items:items,p_total:total,p_message:msg+'\n\nTracking number: {code}',p_freq:co.freq,p_count:co.count,p_deposit:co.deposit});
+   code=String((r&&r.code)||'');oid=(r&&r.order_id)||'';if(!code)throw new Error('We could not start your plan. Please try again or message us on WhatsApp.')}
+  else{try{const r=await SB.rpc('place_order',{p_name:n,p_phone:ph,p_address:addr,p_items:items,p_total:total,p_message:msg+'\n\nTracking number: {code}'});
+    code=typeof r==='string'?r:String((r&&r.code)||'')}catch(e2){}
+   if(!code){try{await SB.insert('orders',{customer_name:n,phone:ph,address:addr,items,total,message:msg})}catch(e3){}}}
+ }catch(ex){err.textContent=ex.message;btn.disabled=false;btn.textContent=inst?'Start my plan':'Place order on WhatsApp';return}
+ const full=code?msg+'\n\nTracking number: '+code:msg;
+ cart=[];saveCart();renderChrome();
+ app().innerHTML=`<div class="wrap"><div class="empty" style="margin:50px auto;max-width:640px;color:var(--text)">
+ <h2>${inst?'Your plan is ready 🎉':'Order received 🎉'}</h2>
+ ${code?`<p>Your tracking number is</p><p style="font-size:1.7rem;font-weight:800;letter-spacing:.05em">${esc(code)}</p><p class="mut">Save it — you can follow your order any time.</p>`:''}
+ ${inst?`<p>Pay your deposit of <b>${money(co.deposit)}</b> by bank transfer, then upload your receipt in your account so we can verify it.</p>
+ ${bank().bank?`<div class="note" style="text-align:left"><b>${esc(bank().bank)}</b> · ${esc(bank().holder||'')}${bank().number?'<br><b style="font-size:1.15rem">'+esc(bank().number)+'</b>':''}</div>`:''}
+ <p><a class="btn" href="account.html">Go to my account</a></p>`
+ :`<p>Tap below to confirm your order on WhatsApp. We confirm availability and delivery before you pay.</p>`}
+ <p><a class="btn wa" target="_blank" rel="noopener" href="${waLink(full)}">Open WhatsApp</a></p>
+ <p><a href="shop.html">Continue shopping</a>${code?' · <a href="track-order.html">Track my order</a>':''}</p></div></div>`;
+ window.scrollTo(0,0);
+}
+/* ---------- Pay Small Small, account, misc pages ---------- */
+let calc={price:65000,freq:'weekly',count:4};
+function pagePaySmall(){
+ const cfg=instCfg();const dep=depositFor(calc.price);const rows=schedule(calc.price,dep,calc.freq,calc.count);
+ app().innerHTML=`<div class="wrap"><div style="padding-top:34px"><div class="eyebrow">Instalments</div><h1>Pay Small Small</h1>
+ <p class="lede">Spread the cost of your unit with no interest added by ML Hairline. Your order is released after your final payment is verified.</p></div>
+ <div class="steps" style="margin:26px 0">
+ <div class="step"><b class="num">1</b><h3>Create account &amp; get approved</h3><p class="mut">Plans are for approved customers so we can reserve your unit with confidence.</p><a class="btn sm" href="account.html">Create account</a></div>
+ <div class="step"><b class="num">2</b><h3>Choose your plan at checkout</h3><p class="mut">Deposit from ${cfg.dep}% on orders from ${money(cfg.min)}. Weekly up to ${cfg.wk} payments or monthly up to ${cfg.mo}, with exact dates shown before you agree.</p></div>
+ <div class="step"><b class="num">3</b><h3>Pay, upload receipt, receive</h3><p class="mut">Pay by bank transfer, upload each receipt in your account, and track your balance. We release your order after the final verified payment.</p></div></div>
+ <div class="two-col"><div class="panel-card"><h2>Plan calculator</h2>
+ <div class="field"><label for="calc-price">Unit price (₦)</label><input id="calc-price" type="number" min="${cfg.min}" step="500" value="${calc.price}"></div>
+ <div class="form-grid"><div class="field"><label for="calc-freq">Pay</label><select id="calc-freq"><option value="weekly" ${calc.freq==='weekly'?'selected':''}>Weekly</option><option value="monthly" ${calc.freq==='monthly'?'selected':''}>Monthly</option></select></div>
+ <div class="field"><label for="calc-count">Payments after deposit</label><select id="calc-count">${Array.from({length:calc.freq==='weekly'?cfg.wk:cfg.mo},(_,i)=>`<option ${i+1===calc.count?'selected':''}>${i+1}</option>`).join('')}</select></div></div>
+ <p class="mut small">Calculator uses the minimum ${cfg.dep}% deposit. At checkout you can pay a bigger deposit to reduce later payments.</p>
+ <a class="btn" href="shop.html">Shop and start a plan</a></div>
+ <div class="panel-card"><h3>Your schedule</h3><table><thead><tr><th>Payment</th><th>Due</th><th style="text-align:right">Amount</th></tr></thead>
+ <tbody>${rows.map(r=>`<tr><td>${r.seq===0?'Deposit (today)':'Payment '+r.seq}</td><td>${fmtDate(r.due)}</td><td style="text-align:right"><b>${money(r.amount)}</b></td></tr>`).join('')}
+ <tr><td colspan="2"><b>Total</b></td><td style="text-align:right"><b>${money(calc.price)}</b></td></tr></tbody></table></div></div>
+ <section class="block"><h2>Questions</h2>
+ <details><summary>Is there interest or a plan fee?</summary><p class="mut">No interest is added by ML Hairline — you pay the unit price plus delivery, split over your schedule.</p></details>
+ <details><summary>When do I receive my hair?</summary><p class="mut">After your final payment is verified, we process and deliver your order and update your tracking.</p></details>
+ <details><summary>What if I miss a payment?</summary><p class="mut">Message us on WhatsApp early — we will remind you before due dates. Repeated missed payments may cancel the plan under our <a href="policies.html#terms" style="text-decoration:underline">terms</a>.</p></details>
+ <details><summary>Can I pay early or pay more?</summary><p class="mut">Yes. Upload your receipt in your account and we will apply it to your balance.</p></details></section></div>`;
+ $('#calc-price').addEventListener('change',e=>{calc.price=Math.max(cfg.min,+e.target.value||cfg.min);pagePaySmall()});
+ $('#calc-freq').addEventListener('change',e=>{calc.freq=e.target.value;calc.count=Math.min(calc.count,calc.freq==='weekly'?cfg.wk:cfg.mo);pagePaySmall()});
+ $('#calc-count').addEventListener('change',e=>{calc.count=+e.target.value;pagePaySmall()});
+}
+async function pageAccount(){
+ const user=SB.user();
+ if(!user){
+  app().innerHTML=`<div class="wrap"><div class="two-col">
+  <div><div class="eyebrow">My account</div><h1>Your ML Hairline account</h1>
+  <p class="lede">Track orders, follow your Pay Small Small balance, upload payment receipts and request instalment approval.</p></div>
+  <div class="panel-card"><div class="chips"><button class="chip on" id="tab-login">Sign in</button><button class="chip" id="tab-signup">Create account</button></div>
+  <form id="auth-form"><div class="field" id="name-field" style="display:none"><label for="an">Full name</label><input id="an" autocomplete="name"></div>
+  <div class="field"><label for="ae">Email</label><input id="ae" type="email" autocomplete="email" required></div>
+  <div class="field"><label for="ap">Password</label><input id="ap" type="password" autocomplete="current-password" required minlength="6"></div>
+  <p class="mut" id="auth-err" role="alert" style="color:var(--danger)"></p>
+  <button class="btn" style="width:100%" id="auth-btn">Sign in</button></form></div></div></div>`;
+  let mode='login';
+  const setMode=m=>{mode=m;$('#tab-login').classList.toggle('on',m==='login');$('#tab-signup').classList.toggle('on',m==='signup');
+   $('#name-field').style.display=m==='signup'?'block':'none';$('#auth-btn').textContent=m==='signup'?'Create account':'Sign in'};
+  $('#tab-login').onclick=()=>setMode('login');$('#tab-signup').onclick=()=>setMode('signup');
+  $('#auth-form').addEventListener('submit',async e=>{e.preventDefault();const err=$('#auth-err');err.textContent='';
+   try{if(mode==='login')await SB.signIn($('#ae').value.trim(),$('#ap').value);
+    else{const d=await SB.signUp($('#ae').value.trim(),$('#ap').value,$('#an').value.trim());
+     if(!d.access_token){err.style.color='var(--green2)';err.textContent='Account created — check your email to confirm, then sign in.';return}}
+    co.checked=false;renderChrome();pageAccount();
+   }catch(ex){err.textContent=ex.message}});
+  return;
+ }
+ app().innerHTML='<div class="wrap"><p class="mut" style="padding:40px 0">Loading your account…</p></div>';
+ const profile=await loadProfile();
+ let orders=[],pays=[],insts=[];
+ try{[orders,pays,insts]=await Promise.all([
+  SB.select('orders','select=*&user_id=eq.'+user.id+'&order=created_at.desc'),
+  SB.select('payments','select=*&user_id=eq.'+user.id+'&order=created_at.desc'),
+  SB.select('installments','select=*&order=due_date.asc')])}catch(e){}
+ const myInst=insts.filter(x=>orders.some(o=>o.id===x.order_id));
+ const openOrders=orders.filter(o=>o.status!=='delivered'&&o.status!=='cancelled');
+ const balance=openOrders.reduce((a,o)=>a+Math.max(0,(+o.total||0)-(+o.paid||0)),0);
+ const next=myInst.filter(x=>x.status!=='paid').sort((a,b)=>a.due_date<b.due_date?-1:1)[0];
+ const approved=!!(profile&&profile.instalment_ok);
+ app().innerHTML=`<div class="wrap"><div style="padding-top:34px" class="row"><div><div class="eyebrow">My account</div><h1>Hello, ${esc((profile&&profile.full_name)||user.email)}</h1></div>
+ <button class="btn ghost sm" id="signout">Sign out</button></div>
+ <div class="stat-grid"><div class="stat"><span class="mut">Orders</span><b>${orders.length}</b></div>
+ <div class="stat"><span class="mut">Balance remaining</span><b>${money(balance)}</b></div>
+ <div class="stat"><span class="mut">Next payment</span><b style="font-size:1.15rem">${next?money((+next.amount)-(+next.paid||0))+' · '+fmtDate(next.due_date):'None due'}</b></div>
+ <div class="stat"><span class="mut">Pay Small Small</span><b style="font-size:1.15rem">${approved?'Approved ✓':'Not approved yet'}</b></div></div>
+ ${approved?'':`<div class="note"><b>Want to pay small small?</b> Request approval and we will review your account.
+ <p><a class="btn wa sm" target="_blank" rel="noopener" href="${waLink('Hello ML Hairline, please approve my account for instalment payments.\nName: '+((profile&&profile.full_name)||'')+'\nEmail: '+(user.email||''))}">Request approval on WhatsApp</a></p></div>`}
+ <section class="block"><h2>My orders</h2>${orders.length?orders.map(o=>{
+  const rows=myInst.filter(x=>x.order_id===o.id).sort((a,b)=>a.seq-b.seq);
+  const pct=o.total?Math.min(100,Math.round((+o.paid||0)/o.total*100)):0;
+  return `<div class="panel-card" style="margin-bottom:16px"><div class="row"><b>${esc(o.tracking_code||'Order')}</b><span class="pill">${esc(o.status||'received')}</span></div>
+  <p class="mut small">${fmtDate(o.created_at)} · ${(Array.isArray(o.items)?o.items:[]).map(it=>esc(it.name)+' x'+esc(it.qty||it.qt||1)).join(', ')}</p>
+  <div class="row"><span>Total</span><b>${money(o.total)}</b></div><div class="row"><span>Paid</span><b>${money(o.paid||0)}</b></div>
+  <div class="row"><span>Balance</span><b>${money(Math.max(0,(+o.total)-(+o.paid||0)))}</b></div>
+  ${rows.length?`<div class="progress" aria-label="${pct}% paid"><i style="width:${pct}%"></i></div><p class="mut small">${pct}% paid</p>
+  <div class="table-wrap"><table><thead><tr><th>Payment</th><th>Due</th><th>Amount</th><th>Status</th></tr></thead><tbody>
+  ${rows.map(x=>{const st=x.status==='paid'?'Paid':x.due_date<new Date().toISOString().slice(0,10)?'Overdue':(+x.paid>0?'Part-paid':'Due');
+   return `<tr><td>${x.seq===0?'Deposit':'Payment '+x.seq}</td><td>${fmtDate(x.due_date)}</td><td>${money(x.amount)}</td><td><span class="pill ${st==='Overdue'?'bad':st==='Paid'?'':'warn'}">${st}</span></td></tr>`}).join('')}
+  </tbody></table></div>
+  <form class="receipt-form" data-order="${esc(o.id)}" style="margin-top:14px"><div class="form-grid">
+  <div class="field"><label>Amount paid (₦)</label><input type="number" min="1" required class="r-amt"></div>
+  <div class="field"><label>Transfer reference</label><input class="r-ref" placeholder="Reference / sender name"></div></div>
+  <div class="field"><label>Receipt photo</label><input type="file" accept="image/*,.pdf" class="r-file" required></div>
+  <button class="btn sm">Upload receipt for verification</button> <span class="mut small r-msg" role="status"></span></form>`:''}
+  </div>`}).join(''):'<div class="empty">No orders yet. <a href="shop.html">Shop hair</a></div>'}</section>
+ <section class="block"><h2>My payments</h2>${pays.length?`<div class="panel-card table-wrap"><table><thead><tr><th>Date</th><th>Amount</th><th>Method</th><th>Status</th></tr></thead><tbody>
+ ${pays.map(p=>`<tr><td>${fmtDate(p.created_at)}</td><td>${money(p.amount)}</td><td>${esc(p.method||'transfer')}</td><td><span class="pill ${p.status==='verified'?'':p.status==='rejected'?'bad':'warn'}">${esc(p.status||'pending')}</span></td></tr>`).join('')}
+ </tbody></table></div>`:'<p class="mut">No payments recorded yet.</p>'}</section>
+ <section class="block"><div class="panel-card"><h3>Your details</h3>
+ <div class="form-grid"><div class="field"><label for="pf-n">Full name</label><input id="pf-n" value="${esc((profile&&profile.full_name)||'')}"></div>
+ <div class="field"><label for="pf-p">Phone</label><input id="pf-p" type="tel" value="${esc((profile&&profile.phone)||'')}"></div></div>
+ <button class="btn sm" id="pf-save">Save details</button></div></section></div>`;
+ $('#signout').onclick=async()=>{await SB.signOut();co.checked=false;renderChrome();pageAccount()};
+ $('#pf-save').onclick=async()=>{try{await SB.update('profiles','id=eq.'+user.id,{full_name:$('#pf-n').value.trim(),phone:$('#pf-p').value.trim()});toast('Details saved')}catch(e){toast(e.message)}};
+ $$('.receipt-form').forEach(f=>f.addEventListener('submit',async e=>{e.preventDefault();
+  const msg=f.querySelector('.r-msg');const file=f.querySelector('.r-file').files[0];
+  const amt=+f.querySelector('.r-amt').value;if(!file||!(amt>0)){msg.textContent='Add amount and receipt.';return}
+  msg.textContent='Uploading…';
+  try{const path=await SB.uploadProof(file);
+   await SB.insert('payments',{order_id:f.dataset.order,user_id:user.id,amount:amt,method:'transfer',reference:f.querySelector('.r-ref').value.trim(),proof_path:path,status:'pending'});
+   msg.textContent='Sent to admin for verification ✓';toast('Receipt sent');
+  }catch(ex){msg.textContent=ex.message}}));
+}
+function pageTrack(){
+ app().innerHTML=`<div class="wrap"><div class="two-col"><div><div class="eyebrow">Order tracking</div><h1>Track my order</h1>
+ <p class="lede">Enter your tracking number and the phone number used at checkout.</p></div>
+ <div class="panel-card"><form id="track-form"><div class="field"><label for="tc">Tracking number</label><input id="tc" required placeholder="ML-XXXXXX"></div>
+ <div class="field"><label for="tp">Phone number</label><input id="tp" type="tel" required></div>
+ <button class="btn" style="width:100%">Track order</button><p class="mut" id="track-msg" role="status"></p></form><div id="track-res"></div></div></div></div>`;
+ $('#track-form').addEventListener('submit',async e=>{e.preventDefault();const m=$('#track-msg');m.textContent='Checking…';
+  try{const r=await SB.rpc('track_order',{p_code:$('#tc').value.trim(),p_phone:$('#tp').value.trim()});
+   const o=Array.isArray(r)?r[0]:r;
+   if(!o){m.textContent='We could not find an order with those details. Check the tracking number and phone, or message us on WhatsApp.';return}
+   m.textContent='';
+   $('#track-res').innerHTML=`<div class="note"><div class="row"><b>${esc(o.tracking_code||$('#tc').value)}</b><span class="pill">${esc(o.status||'received')}</span></div>
+   ${o.total!=null?`<div class="row"><span>Total</span><b>${money(o.total)}</b></div>`:''}
+   ${o.paid!=null?`<div class="row"><span>Paid</span><b>${money(o.paid)}</b></div><div class="row"><span>Balance</span><b>${money(Math.max(0,o.total-o.paid))}</b></div>`:''}
+   ${o.created_at?`<p class="mut small">Placed ${fmtDate(o.created_at)}</p>`:''}</div>`;
+  }catch(ex){m.textContent='Tracking is not available right now. Please try again shortly or message us on WhatsApp.'}});
+}
+function pageJournal(){
+ const hash=location.hash.replace('#post-','');
+ const open=DB.posts.find(p=>String(p.id)===hash);
+ app().innerHTML=`<div class="wrap"><div style="padding-top:34px"><div class="eyebrow">Hair Journal</div><h1>Guides &amp; care tips</h1></div>
+ ${open?`<article class="prose" style="padding:20px 0"><p><a href="journal.html">← All guides</a></p><h2>${esc(open.title)}</h2>
+ ${open.image_url?`<img src="${esc(open.image_url)}" alt="" style="border-radius:20px;margin:18px 0">`:''}
+ ${String(open.body||'').split(/\n+/).filter(Boolean).map(p=>`<p>${esc(p)}</p>`).join('')||'<p class="mut">Full guide coming soon — ask us on WhatsApp for personal advice.</p>'}</article>`
+ :`<div class="grid c3" style="padding:24px 0">${DB.posts.map(postCard).join('')||'<div class="empty">Guides coming soon.</div>'}</div>`}</div>`;
+}
+function pagePolicies(){
+ const order=['delivery','returns','terms','privacy'];
+ const pages=order.map(s=>DB.pages.find(p=>p.slug===s)).filter(Boolean);
+ app().innerHTML=`<div class="wrap"><div style="padding-top:34px"><h1>Policies</h1></div>
+ <div class="chips">${pages.map(p=>`<a class="chip" href="#${esc(p.slug)}">${esc(p.title)}</a>`).join('')}</div>
+ ${pages.map(p=>`<section class="block prose" id="${esc(p.slug)}"><h2>${esc(p.title)}</h2>
+ ${String(p.body||'').split(/\n+/).filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('')}</section>`).join('')||'<p class="mut">Policies are being updated — message us on WhatsApp for details.</p>'}
+ <section class="block prose"><h2>Pay Small Small terms</h2>
+ <p>Instalment plans are available to approved customers on orders from ${money(instCfg().min)}, with a minimum ${instCfg().dep}% deposit and up to ${instCfg().wk} weekly or ${instCfg().mo} monthly payments after deposit. No interest is added by ML Hairline. Your order is released after your final payment is verified. Please message us early if a payment will be late.</p></section></div>`;
+}
+function pageSimple(page){
+ const c={
+ about:{t:'About ML Hairline',b:`<p>ML Hairline sells quality wigs with affordable luxury in mind — real units, honest naira pricing, and personal help on WhatsApp before you buy.</p><p>We deliver across Nigeria with fees shown upfront by state, and worldwide delivery on request. Approved customers can also pay small small in weekly or monthly instalments.</p>`},
+ contact:{t:'Contact us',b:`<p>The fastest way to reach us is WhatsApp: <a href="${waLink('Hello ML Hairline!')}" target="_blank" rel="noopener" style="text-decoration:underline"><b>0810 942 6005</b></a>.</p><p>Ask about a unit, delivery to your state, or Pay Small Small approval. You can also track an order online any time.</p><p><a class="btn wa" target="_blank" rel="noopener" href="${waLink('Hello ML Hairline!')}">Chat on WhatsApp</a> <a class="btn ghost" href="track-order.html">Track my order</a></p>`},
+ faq:{t:'Frequently asked questions',b:`
+ <details open><summary>How do I order?</summary><p>Add your unit to cart and checkout. Pay in full by confirming on WhatsApp and transferring, or pay small small if your account is approved.</p></details>
+ <details><summary>How much is delivery?</summary><p>Delivery fees are shown at checkout by state — for example Ogun ${money(deliveryFees().Ogun||3000)} and Lagos ${money(deliveryFees().Lagos||4000)}. Other states and worldwide delivery are confirmed on WhatsApp before you pay.</p></details>
+ <details><summary>How does Pay Small Small work?</summary><p>Approved customers pay a deposit from ${instCfg().dep}% and the rest weekly or monthly. The order is released after the final verified payment. <a href="pay-small-small.html" style="text-decoration:underline">Full details</a>.</p></details>
+ <details><summary>Can I pay by card?</summary><p>Card payment via Paystack is coming soon. For now we accept bank transfer confirmed on WhatsApp — never share card details in chat.</p></details>
+ <details><summary>How do I track my order?</summary><p>Use your tracking number and phone number on the <a href="track-order.html" style="text-decoration:underline">tracking page</a>.</p></details>`},
+ '404':{t:'Page not found',b:`<p>That page does not exist or has moved.</p><p><a class="btn" href="index.html">Back home</a> <a class="btn ghost" href="shop.html">Shop hair</a></p>`}
+ }[page]||{t:'ML Hairline',b:''};
+ app().innerHTML=`<div class="wrap"><div class="prose" style="padding:40px 0"><h1>${c.t}</h1>${c.b}
+ ${page==='about'&&DB.testimonials.length?`<h2>Customer reviews</h2>${DB.testimonials.map(t=>`<div class="review" style="margin-bottom:14px"><div class="stars">${stars(t.rating)}</div><p>“${esc(t.text)}”</p><b>${esc(t.name)}</b> <span class="mut">· ${esc(t.location||'')}</span></div>`).join('')}`:''}
+ </div></div>`;
+}
+async function renderPage(){
+ const page=document.body.dataset.page;
+ ({home:pageHome,shop:pageShop,collections:pageCollections,product:pageProduct,cart:pageCart,checkout:pageCheckout,wishlist:pageWishlist,
+ 'pay-small-small':pagePaySmall,account:pageAccount,'track-order':pageTrack,journal:pageJournal,policies:pagePolicies}[page]||(()=>pageSimple(page)))();
+}
+document.addEventListener('DOMContentLoaded',async()=>{
+ if(localStorage.getItem('ml_theme')==='dark')document.documentElement.dataset.theme='dark';
+ renderChrome();renderPage();
+ await loadData();renderChrome();
+ if(document.body.dataset.page!=='checkout')renderPage();
+});

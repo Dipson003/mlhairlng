@@ -1,0 +1,249 @@
+'use strict';
+const {SB,esc,money,toast,waLink,fmtDate:FD}=window.ML;const fmtDate=window.ML.fmtDate||(d=>new Date(d).toLocaleDateString('en-NG',{day:'numeric',month:'short',year:'numeric'}));
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let section='dashboard',cache={};
+const SECTIONS=[['dashboard','Dashboard'],['products','Products'],['categories','Categories'],['orders','Orders'],['installments','Instalments'],['payments','Payments'],['customers','Customers'],['promos','Promos'],['testimonials','Reviews'],['posts','Hair Journal'],['hero_slides','Hero slides'],['transformations','Transformations'],['brands','Brands'],['subscribers','Subscribers'],['pages','Policies / Pages'],['settings','Settings']];
+const FIELDS={
+ products:[['name','Name','text'],['category','Category','text'],['price','Price (₦)','number'],['sale_price','Sale price (₦, 0 = none)','number'],['description','Short description','textarea'],['long_description','Long description','textarea'],['image_url','Main image URL','image'],['tag','Tag','text'],['brand','Brand','text'],['sections','Sections (trending,new,best,featured)','text'],['in_stock','In stock','checkbox']],
+ categories:[['name','Name','text'],['description','Description','textarea'],['image_url','Image URL','image']],
+ promos:[['code','Code','text'],['type','Type (percent or fixed)','text'],['value','Value','number'],['active','Active','checkbox']],
+ testimonials:[['name','Customer name','text'],['location','Location','text'],['text','Review','textarea'],['rating','Rating 1–5','number'],['product','Product','text'],['photo_url','Photo URL','image']],
+ posts:[['title','Title','text'],['body','Body','textarea'],['image_url','Image URL','image']],
+ hero_slides:[['kicker','Kicker','text'],['title','Title','text'],['subtitle','Subtitle','text'],['button_text','Button text','text'],['image_url','Image URL','image']],
+ transformations:[['customer','Customer','text'],['caption','Caption','textarea'],['image_url','Image URL','image'],['video_url','Video URL','text']],
+ brands:[['name','Name','text'],['image_url','Logo/image URL','image']],
+ pages:[['slug','Slug','text'],['title','Title','text'],['body','Body','textarea']]
+};
+async function boot(){
+ if(localStorage.getItem('ml_theme')==='dark')document.documentElement.dataset.theme='dark';
+ const user=SB.user();
+ if(!user)return loginView();
+ let admin=false;
+ try{admin=await SB.rpc('is_admin')}catch(e){admin=false}
+ if(admin!==true){
+  $('#admin-app').innerHTML=`<div class="wrap" style="padding:60px 20px;max-width:560px"><h1>Owner only</h1>
+  <p class="mut">You are signed in as ${esc(user.email)}, but this account is not an ML Hairline admin. Sign in with the owner account.</p>
+  <button class="btn" id="out">Sign out</button></div>`;
+  $('#out').onclick=async()=>{await SB.signOut();boot()};return;
+ }
+ shell();render();
+}
+function loginView(){
+ $('#admin-app').innerHTML=`<div class="wrap" style="padding:60px 20px;max-width:480px">
+ <div class="eyebrow">ML Hairline</div><h1>Admin login</h1><p class="mut">Owner only. This page is not linked from the customer store.</p>
+ <form id="login" class="panel-card"><div class="field"><label for="e">Email</label><input id="e" type="email" autocomplete="email" required></div>
+ <div class="field"><label for="p">Password</label><input id="p" type="password" autocomplete="current-password" required></div>
+ <p id="err" role="alert" style="color:var(--danger)"></p><button class="btn" style="width:100%">Log in to admin</button></form></div>`;
+ $('#login').addEventListener('submit',async e=>{e.preventDefault();
+  try{await SB.signIn($('#e').value.trim(),$('#p').value);boot()}catch(ex){$('#err').textContent=ex.message}});
+}
+function shell(){
+ $('#admin-app').innerHTML=`<div class="admin-shell"><aside class="admin-side">
+ <a class="logo" href="#" onclick="return false">ML <em>Hairline</em></a><p class="mut small">Admin · owner only</p>
+ <nav>${SECTIONS.map(s=>`<button data-sec="${s[0]}" class="${section===s[0]?'on':''}">${s[1]}</button>`).join('')}</nav>
+ <hr style="border-color:var(--line)"><button id="theme">☾ Dark / light</button><button id="out">Sign out</button></aside>
+ <main class="admin-main" id="admin-main"><p class="mut">Loading…</p></main></div>`;
+ $$('[data-sec]').forEach(b=>b.onclick=()=>{section=b.dataset.sec;shell();render()});
+ $('#out').onclick=async()=>{await SB.signOut();boot()};
+ $('#theme').onclick=()=>{const d=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=d;localStorage.setItem('ml_theme',d)};
+}
+const main=()=>$('#admin-main');
+async function rows(table,q){try{const d=await SB.select(table,q||'select=*&order=created_at.desc');cache[table]=d||[];return cache[table]}catch(e){main().innerHTML=`<div class="note">Could not load ${esc(table)}: ${esc(e.message)}</div>`;return[]}}
+async function render(){
+ ({dashboard:viewDashboard,orders:viewOrders,installments:viewInstallments,payments:viewPayments,customers:viewCustomers,subscribers:viewSubscribers,settings:viewSettings}[section]||(()=>viewCrud(section)))();
+}
+async function viewDashboard(){
+ let stats={};try{stats=await SB.rpc('admin_stats')||{}}catch(e){}
+ const [orders,pays,insts]=await Promise.all([rows('orders'),rows('payments','select=*&status=eq.pending&order=created_at.desc'),rows('installments','select=*&status=neq.paid&order=due_date.asc')]);
+ const today=new Date().toISOString().slice(0,10);
+ const overdue=insts.filter(x=>x.due_date<today);
+ const revenue=orders.filter(o=>o.status!=='cancelled').reduce((a,o)=>a+(+o.paid||0),0);
+ main().innerHTML=`<h1>Dashboard</h1><p class="mut">What needs your attention today.</p>
+ <div class="stat-grid">
+ <div class="stat"><span class="mut">Orders</span><b>${stats.orders??orders.length}</b></div>
+ <div class="stat"><span class="mut">Payments to verify</span><b>${stats.to_verify??pays.length}</b></div>
+ <div class="stat"><span class="mut">Overdue instalments</span><b>${stats.overdue??overdue.length}</b></div>
+ <div class="stat"><span class="mut">Collected (paid)</span><b>${money(revenue)}</b></div></div>
+ <div class="grid c2"><div class="panel-card"><h3>Latest orders</h3>${orders.slice(0,6).map(o=>`<div class="row"><span><b>${esc(o.tracking_code||'')}</b> ${esc(o.customer_name||'')}</span><span>${money(o.total)} · <span class="pill">${esc(o.status||'')}</span></span></div>`).join('')||'<p class="mut">No orders yet.</p>'}
+ <p><button class="btn sm" onclick="MLAdmin.go('orders')">Open orders</button></p></div>
+ <div class="panel-card"><h3>Needs action</h3>
+ <div class="row"><span>Receipts waiting</span><b>${pays.length}</b></div>
+ <div class="row"><span>Overdue instalments</span><b>${overdue.length}</b></div>
+ <p><button class="btn sm" onclick="MLAdmin.go('payments')">Verify payments</button> <button class="btn ghost sm" onclick="MLAdmin.go('installments')">Instalments</button></p></div></div>`;
+}
+window.MLAdmin={go:s=>{section=s;shell();render()}};
+async function viewCrud(table){
+ const fields=FIELDS[table]||[];const list=await rows(table);
+ const title=(SECTIONS.find(s=>s[0]===table)||[])[1]||table;
+ main().innerHTML=`<div class="row"><h1>${esc(title)}</h1><button class="btn sm" id="new">+ Add new</button></div>
+ <div id="editor"></div>
+ <div class="panel-card table-wrap" style="margin-top:18px"><table><thead><tr><th>${esc(fields[0]?fields[0][1]:'Item')}</th><th>Details</th><th></th></tr></thead><tbody>
+ ${list.map(r=>`<tr><td><b>${esc(r[fields[0]?fields[0][0]:'id']||'')}</b>${r.image_url||r.photo_url?`<br><img src="${esc(r.image_url||r.photo_url)}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:10px;margin-top:6px">`:''}</td>
+ <td class="mut">${table==='products'?esc(r.category||'')+' · '+money(r.price)+(r.sale_price?' · sale '+money(r.sale_price):'')+' · '+(r.in_stock===false?'Out of stock':'In stock'):esc(String(r.description||r.text||r.subtitle||r.slug||'').slice(0,120))}</td>
+ <td style="white-space:nowrap"><button class="btn ghost sm" data-edit="${esc(r.id)}">Edit</button> <button class="btn ghost sm" data-del="${esc(r.id)}">Delete</button></td></tr>`).join('')||'<tr><td colspan="3" class="mut">Nothing here yet.</td></tr>'}
+ </tbody></table></div>`;
+ const editor=row=>{
+  $('#editor').innerHTML=`<form class="panel-card" id="crud-form" style="margin-top:18px"><h3>${row?'Edit':'Add'} ${esc(title.replace(/s$/,''))}</h3>
+  <div class="form-grid">${fields.map(f=>`<div class="field"><label>${esc(f[1])}</label>
+   ${f[2]==='textarea'?`<textarea name="${f[0]}">${esc(row?row[f[0]]||'':'')}</textarea>`
+   :f[2]==='checkbox'?`<input type="checkbox" name="${f[0]}" ${row&&row[f[0]]?'checked':''} style="width:22px;height:22px">`
+   :`<input name="${f[0]}" type="${f[2]==='number'?'number':'text'}" value="${esc(row?row[f[0]]??'':'')}">`}
+   ${f[2]==='image'?`<input type="file" accept="image/*" data-upload="${f[0]}" style="margin-top:8px"><span class="mut small">Upload replaces the URL above.</span>`:''}
+  </div>`).join('')}</div>
+  <p id="crud-err" style="color:var(--danger)"></p>
+  <button class="btn sm">Save</button> <button type="button" class="btn ghost sm" id="cancel">Cancel</button></form>`;
+  $('#cancel').onclick=()=>{$('#editor').innerHTML=''};
+  $$('[data-upload]').forEach(inp=>inp.addEventListener('change',async()=>{
+   const file=inp.files[0];if(!file)return;toast('Uploading image…');
+   try{const path=table+'/'+Date.now()+'-'+file.name.replace(/[^\w.\-]+/g,'_');
+    const r=await fetch(CFG_URL()+'/storage/v1/object/product-images/'+path,{method:'POST',headers:{'apikey':CFG_KEY(),'Authorization':'Bearer '+SB.token(),'Content-Type':file.type,'x-upsert':'true'},body:file});
+    if(!r.ok)throw new Error('Upload failed');
+    document.querySelector(`[name="${inp.dataset.upload}"]`).value=CFG_URL()+'/storage/v1/object/public/product-images/'+path;toast('Image uploaded');
+   }catch(e){toast(e.message)}}));
+  $('#crud-form').addEventListener('submit',async e=>{e.preventDefault();
+   const data={};fields.forEach(f=>{const el=document.querySelector(`[name="${f[0]}"]`);
+    data[f[0]]=f[2]==='checkbox'?el.checked:f[2]==='number'?(el.value===''?null:+el.value):el.value.trim()});
+   try{if(row)await SB.update(table,'id=eq.'+row.id,data);else await SB.insert(table,data);
+    toast('Saved');render()}catch(ex){$('#crud-err').textContent=ex.message}});
+ };
+ $('#new').onclick=()=>editor(null);
+ $$('[data-edit]').forEach(b=>b.onclick=()=>editor(list.find(r=>String(r.id)===b.dataset.edit)));
+ $$('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this item permanently?'))return;
+  try{await SB.del(table,'id=eq.'+b.dataset.del);toast('Deleted');render()}catch(e){toast(e.message)}});
+}
+const CFG_URL=()=>window.ML_CONFIG.supabaseUrl;const CFG_KEY=()=>window.ML_CONFIG.supabaseKey;
+async function viewOrders(){
+ const list=await rows('orders');
+ main().innerHTML=`<h1>Orders</h1><div class="panel-card table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Total / paid</th><th>Status</th><th></th></tr></thead><tbody>
+ ${list.map(o=>`<tr><td><b>${esc(o.tracking_code||'')}</b><br><span class="mut small">${fmtDate(o.created_at)}</span></td>
+ <td>${esc(o.customer_name||'')}<br><span class="mut small">${esc(o.phone||'')}</span></td>
+ <td>${money(o.total)}<br><span class="mut small">paid ${money(o.paid||0)}</span></td>
+ <td><span class="pill">${esc(o.status||'received')}</span></td>
+ <td><button class="btn ghost sm" data-order="${esc(o.id)}">Open</button></td></tr>`).join('')||'<tr><td colspan="5" class="mut">No orders yet.</td></tr>'}
+ </tbody></table></div><div id="order-detail"></div>`;
+ $$('[data-order]').forEach(b=>b.onclick=()=>orderDetail(list.find(o=>String(o.id)===b.dataset.order)));
+}
+async function orderDetail(o){
+ if(!o)return;let insts=[],pays=[],events=[];
+ try{[insts,pays,events]=await Promise.all([
+  SB.select('installments','select=*&order_id=eq.'+o.id+'&order=seq.asc'),
+  SB.select('payments','select=*&order_id=eq.'+o.id+'&order=created_at.desc'),
+  SB.select('order_events','select=*&order_id=eq.'+o.id+'&order=created_at.desc')])}catch(e){}
+ const phone=String(o.phone||'').replace(/\D/g,'').replace(/^0/,'234');
+ $('#order-detail').innerHTML=`<div class="panel-card" style="margin-top:20px"><div class="row"><h2>${esc(o.tracking_code||'Order')}</h2><span class="pill">${esc(o.status||'')}</span></div>
+ <p><b>${esc(o.customer_name||'')}</b> · ${esc(o.phone||'')}<br><span class="mut">${esc(o.address||'')}</span></p>
+ <p>${(Array.isArray(o.items)?o.items:[]).map(it=>esc(it.name)+(it.opt?' ('+esc(it.opt)+')':'')+' x'+esc(it.qty||it.qt||1)).join('<br>')}</p>
+ <div class="row"><span>Total</span><b>${money(o.total)}</b></div><div class="row"><span>Paid</span><b>${money(o.paid||0)}</b></div>
+ <div class="row"><span>Balance</span><b>${money(Math.max(0,(+o.total)-(+o.paid||0)))}</b></div>
+ ${insts.length?`<h3>Instalment schedule</h3><div class="table-wrap"><table><thead><tr><th>Payment</th><th>Due</th><th>Amount</th><th>Paid</th><th>Status</th></tr></thead><tbody>
+ ${insts.map(x=>`<tr><td>${x.seq===0?'Deposit':'Payment '+x.seq}</td><td>${fmtDate(x.due_date)}</td><td>${money(x.amount)}</td><td>${money(x.paid||0)}</td><td>${esc(x.status)}</td></tr>`).join('')}</tbody></table></div>`:''}
+ ${pays.length?`<h3>Payments</h3>${pays.map(p=>`<div class="row"><span>${fmtDate(p.created_at)} · ${esc(p.method||'')} ${esc(p.reference||'')}</span><span><b>${money(p.amount)}</b> <span class="pill">${esc(p.status||'')}</span></span></div>`).join('')}`:''}
+ <div class="form-grid" style="margin-top:16px"><div class="field"><label>Update status</label><select id="ostatus">
+ ${['received','processing','shipped','delivered','cancelled'].map(s=>`<option ${s===o.status?'selected':''}>${s}</option>`).join('')}</select></div>
+ <div class="field"><label>Note for customer / record</label><input id="onote" placeholder="e.g. Dispatched today"></div></div>
+ <button class="btn sm" id="osave">Save status</button>
+ <a class="btn wa sm" target="_blank" rel="noopener" href="https://wa.me/${phone}?text=${encodeURIComponent('Hello '+(o.customer_name||'')+', this is ML Hairline about your order '+(o.tracking_code||'')+'.')}">WhatsApp customer</a>
+ <h3 style="margin-top:22px">Record a payment manually</h3>
+ <div class="form-grid"><div class="field"><label>Amount (₦)</label><input id="rp-a" type="number" min="1"></div>
+ <div class="field"><label>Method</label><select id="rp-m"><option value="transfer">Bank transfer</option><option value="cash">Cash</option><option value="pos">POS</option></select></div>
+ <div class="field"><label>Reference</label><input id="rp-r"></div></div>
+ <button class="btn sm" id="rp-btn">Record payment</button>
+ ${events.length?`<h3 style="margin-top:22px">History</h3>${events.map(ev=>`<div class="row"><span>${esc(ev.note||ev.status||'')}</span><span class="mut small">${fmtDate(ev.created_at)}</span></div>`).join('')}`:''}
+ </div>`;
+ $('#order-detail').scrollIntoView({behavior:'smooth'});
+ $('#osave').onclick=async()=>{const st=$('#ostatus').value;
+  try{await SB.update('orders','id=eq.'+o.id,{status:st,updated_at:new Date().toISOString()});
+   await SB.insert('order_events',{order_id:o.id,status:st,note:$('#onote').value.trim()||('Status updated to '+st)});
+   toast('Order updated');render()}catch(e){toast(e.message)}};
+ $('#rp-btn').onclick=async()=>{const a=+$('#rp-a').value;if(!(a>0)){toast('Enter the amount');return}
+  try{await SB.rpc('record_payment',{p_order:o.id,p_amount:a,p_method:$('#rp-m').value,p_reference:$('#rp-r').value.trim(),p_note:''});
+   toast('Payment recorded');render()}catch(e){toast(e.message)}};
+}
+async function viewInstallments(){
+ let list=[];try{list=await SB.select('installments','select=*,orders(tracking_code,customer_name,phone,status)&status=neq.paid&order=due_date.asc&limit=200')}catch(e){toast(e.message)}
+ const today=new Date().toISOString().slice(0,10);
+ const groups=[['Overdue',list.filter(x=>x.due_date<today)],['Due today',list.filter(x=>x.due_date===today)],['Coming up',list.filter(x=>x.due_date>today)]];
+ main().innerHTML=`<h1>Instalments</h1><p class="mut">Unpaid schedule rows across all plans. Remind customers on WhatsApp with one tap.</p>
+ ${groups.map(g=>`<section class="block" style="padding:18px 0"><h2>${g[0]} (${g[1].length})</h2>
+ <div class="panel-card">${g[1].map(x=>{const o=x.orders||{};const phone=String(o.phone||'').replace(/\D/g,'').replace(/^0/,'234');
+  const bal=(+x.amount)-(+x.paid||0);
+  const text=`Hello ${o.customer_name||''}, a friendly reminder from ML Hairline: your ${x.seq===0?'deposit':'payment '+x.seq} of ${money(bal)} for order ${o.tracking_code||''} is due on ${fmtDate(x.due_date)}. Please pay and upload your receipt in your account. Thank you!`;
+  return `<div class="row" style="border-bottom:1px solid var(--line);padding:12px 0"><span><b>${esc(o.customer_name||'')}</b> <span class="mut">${esc(o.tracking_code||'')}</span><br>
+  <span class="mut small">${x.seq===0?'Deposit':'Payment '+x.seq} · due ${fmtDate(x.due_date)}</span></span>
+  <span><b>${money(bal)}</b> <a class="btn wa sm" target="_blank" rel="noopener" href="https://wa.me/${phone}?text=${encodeURIComponent(text)}">Remind</a></span></div>`}).join('')||'<p class="mut">None.</p>'}</div></section>`).join('')}`;
+}
+async function proofLink(path){
+ try{const r=await SB.req('/storage/v1/object/sign/payment-proofs/'+path,{method:'POST',body:JSON.stringify({expiresIn:3600})});
+  return CFG_URL()+'/storage/v1'+(r.signedURL||r.signedUrl||'')}catch(e){return null}
+}
+async function viewPayments(){
+ const list=await rows('payments','select=*,orders(tracking_code,customer_name,phone,total,paid)&order=created_at.desc&limit=100');
+ main().innerHTML=`<h1>Payments</h1><p class="mut">Verify receipts here. Confirming applies the money to the customer's plan.</p>
+ <div class="panel-card table-wrap"><table><thead><tr><th>Date</th><th>Customer / order</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>
+ ${list.map(p=>`<tr><td>${fmtDate(p.created_at)}</td><td><b>${esc((p.orders||{}).customer_name||'')}</b><br><span class="mut small">${esc((p.orders||{}).tracking_code||'')} · ${esc(p.reference||'')}</span></td>
+ <td><b>${money(p.amount)}</b></td><td><span class="pill ${p.status==='verified'?'':p.status==='rejected'?'bad':'warn'}">${esc(p.status||'pending')}</span></td>
+ <td style="white-space:nowrap">${p.proof_path?`<button class="btn ghost sm" data-proof="${esc(p.proof_path)}">Receipt</button>`:''}
+ ${p.status==='pending'?`<button class="btn sm" data-confirm="${esc(p.id)}" data-amt="${esc(p.amount)}">Confirm</button> <button class="btn ghost sm" data-reject="${esc(p.id)}">Reject</button>`:''}</td></tr>`).join('')||'<tr><td colspan="5" class="mut">No payments yet.</td></tr>'}
+ </tbody></table></div>`;
+ $$('[data-proof]').forEach(b=>b.onclick=async()=>{const u=await proofLink(b.dataset.proof);if(u)window.open(u,'_blank');else toast('Could not open receipt')});
+ $$('[data-confirm]').forEach(b=>b.onclick=async()=>{const a=prompt('Amount received (₦)',b.dataset.amt);if(a===null)return;
+  try{await SB.rpc('confirm_payment',{p_payment:b.dataset.confirm,p_amount:+a});toast('Payment confirmed');render()}catch(e){toast(e.message)}});
+ $$('[data-reject]').forEach(b=>b.onclick=async()=>{const n=prompt('Reason (customer will see this)','');if(n===null)return;
+  try{await SB.rpc('reject_payment',{p_payment:b.dataset.reject,p_note:n});toast('Payment rejected');render()}catch(e){toast(e.message)}});
+}
+async function viewCustomers(){
+ const list=await rows('profiles','select=*&order=created_at.desc&limit=200');
+ main().innerHTML=`<h1>Customers</h1><p class="mut">Approve trusted customers for Pay Small Small here.</p>
+ <div class="panel-card table-wrap"><table><thead><tr><th>Customer</th><th>Contact</th><th>Instalments</th><th></th></tr></thead><tbody>
+ ${list.map(c=>`<tr><td><b>${esc(c.full_name||'Customer')}</b></td><td>${esc(c.email||'')}<br><span class="mut small">${esc(c.phone||'')}</span></td>
+ <td>${c.instalment_ok?'<span class="pill">Approved</span>':'<span class="pill warn">Not approved</span>'}</td>
+ <td><button class="btn ${c.instalment_ok?'ghost':''} sm" data-inst="${esc(c.id)}" data-ok="${c.instalment_ok?'0':'1'}">${c.instalment_ok?'Revoke':'Approve instalments'}</button></td></tr>`).join('')||'<tr><td colspan="4" class="mut">No customers yet.</td></tr>'}
+ </tbody></table></div>`;
+ $$('[data-inst]').forEach(b=>b.onclick=async()=>{
+  try{await SB.rpc('set_instalment_ok',{p_user:b.dataset.inst,p_ok:b.dataset.ok==='1'});toast('Customer updated');render()}catch(e){toast(e.message)}});
+}
+async function viewSubscribers(){
+ const list=await rows('subscribers');
+ main().innerHTML=`<h1>Subscribers</h1><div class="panel-card table-wrap"><table><tbody>
+ ${list.map(s=>`<tr><td>${esc(s.email||s.phone||JSON.stringify(s))}</td><td class="mut">${s.created_at?fmtDate(s.created_at):''}</td>
+ <td><button class="btn ghost sm" data-del="${esc(s.id)}">Remove</button></td></tr>`).join('')||'<tr><td class="mut">No subscribers yet.</td></tr>'}
+ </tbody></table></div>`;
+ $$('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Remove subscriber?'))return;
+  try{await SB.del('subscribers','id=eq.'+b.dataset.del);render()}catch(e){toast(e.message)}});
+}
+async function viewSettings(){
+ let s={};try{const r=await SB.select('settings','select=*&id=eq.1');s=r[0]||{}}catch(e){toast(e.message)}
+ const c=s.content||{},bank=c.bank||{},inst=c.inst||{},fees=(c.delivery||{}).fees||{},popup=s.popup||{};
+ main().innerHTML=`<h1>Settings</h1><form id="settings-form" class="panel-card" style="max-width:860px">
+ <h3>Store</h3><div class="form-grid">
+ <div class="field"><label>WhatsApp number (234…)</label><input id="s-wa" value="${esc(s.whatsapp||'')}"></div>
+ <div class="field"><label>Currency symbol</label><input id="s-cur" value="${esc(s.currency||'₦')}"></div></div>
+ <div class="field"><label>Announcement banner (blank = hidden)</label><input id="s-banner" value="${esc(s.banner||'')}"></div>
+ <h3>Bank transfer</h3><div class="form-grid">
+ <div class="field"><label>Bank</label><input id="s-bank" value="${esc(bank.bank||'')}"></div>
+ <div class="field"><label>Account name</label><input id="s-holder" value="${esc(bank.holder||'')}"></div>
+ <div class="field"><label>Account number</label><input id="s-number" value="${esc(bank.number||'')}"></div></div>
+ <h3>Pay Small Small</h3><div class="form-grid">
+ <div class="field"><label>Instalments on</label><input id="s-inst-on" type="checkbox" ${inst.on?'checked':''} style="width:22px;height:22px"></div>
+ <div class="field"><label>Minimum order (₦)</label><input id="s-inst-min" type="number" value="${esc(inst.min??10000)}"></div>
+ <div class="field"><label>Minimum deposit (%)</label><input id="s-inst-dep" type="number" value="${esc(inst.dep??30)}"></div>
+ <div class="field"><label>Max weekly payments</label><input id="s-inst-wk" type="number" value="${esc(inst.wk??8)}"></div>
+ <div class="field"><label>Max monthly payments</label><input id="s-inst-mo" type="number" value="${esc(inst.mo??6)}"></div></div>
+ <h3>Delivery fees (₦ by state)</h3><div class="form-grid">
+ ${['Ogun','Lagos','Oyo','Ondo','Osun','Ekiti'].map(st=>`<div class="field"><label>${st}</label><input type="number" data-fee="${st}" value="${esc(fees[st]??'')}"></div>`).join('')}</div>
+ <h3>Popup</h3><div class="form-grid">
+ <div class="field"><label>Popup on</label><input id="s-pop-on" type="checkbox" ${popup.on?'checked':''} style="width:22px;height:22px"></div>
+ <div class="field"><label>Popup title</label><input id="s-pop-title" value="${esc(popup.title||'')}"></div>
+ <div class="field"><label>Popup text</label><input id="s-pop-text" value="${esc(popup.text||'')}"></div>
+ <div class="field"><label>Promo code shown</label><input id="s-pop-code" value="${esc(popup.code||'')}"></div></div>
+ <p id="s-err" style="color:var(--danger)"></p><button class="btn">Save settings</button></form>`;
+ $('#settings-form').addEventListener('submit',async e=>{e.preventDefault();
+  const newFees={};$$('[data-fee]').forEach(i=>{if(i.value!=='')newFees[i.dataset.fee]=+i.value});
+  const content=Object.assign({},c,{bank:{bank:$('#s-bank').value.trim(),holder:$('#s-holder').value.trim(),number:$('#s-number').value.trim()},
+   inst:{on:$('#s-inst-on').checked,min:+$('#s-inst-min').value||10000,dep:+$('#s-inst-dep').value||30,wk:+$('#s-inst-wk').value||8,mo:+$('#s-inst-mo').value||6},
+   delivery:{fees:newFees}});
+  try{await SB.update('settings','id=eq.1',{whatsapp:$('#s-wa').value.trim(),currency:$('#s-cur').value.trim()||'₦',banner:$('#s-banner').value.trim(),
+   popup:{on:$('#s-pop-on').checked,title:$('#s-pop-title').value.trim(),text:$('#s-pop-text').value.trim(),code:$('#s-pop-code').value.trim(),delay:popup.delay||4},content});
+   toast('Settings saved')}catch(ex){$('#s-err').textContent=ex.message}});
+}
+document.addEventListener('DOMContentLoaded',boot);
