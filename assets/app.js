@@ -142,7 +142,7 @@ function renderChrome(){
  <div><h3>Help</h3><a href="track-order.html">Track my order</a><a href="faq.html">FAQ</a><a href="contact.html">Contact us</a><a href="account.html">My account</a></div>
  <div><h3>Policies</h3><a href="policies.html#delivery">Delivery</a><a href="policies.html#returns">Returns</a><a href="policies.html#terms">Terms</a><a href="policies.html#privacy">Privacy</a></div></div>
  <div class="wrap" style="margin-top:26px"><form id="nl-form" style="display:flex;gap:8px;flex-wrap:wrap;max-width:520px">
- <input id="nl-email" type="email" placeholder="Email for new arrivals & offers" aria-label="Email for newsletter" style="flex:1;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--surface)">
+ <input id="nl-email" type="email" placeholder="Email for new arrivals & offers" aria-label="Email for newsletter" style="flex:1 1 180px;min-width:0;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--surface)">
  <button class="btn sm">Subscribe</button></form><p class="mut small" id="nl-msg" role="status"></p></div>
  <div class="wrap mut small" style="margin-top:10px">© ${new Date().getFullYear()} ML Hairline. Prices in Nigerian naira (₦).</div>`;
  const nlf=$('#nl-form');if(nlf)nlf.addEventListener('submit',async e=>{e.preventDefault();const em=$('#nl-email').value.trim();const m=$('#nl-msg');
@@ -362,9 +362,9 @@ async function pageCheckout(){
   <div class="field"><label for="icount">Payments after deposit</label><select id="icount">${Array.from({length:co.freq==='weekly'?cfg.wk:cfg.mo},(_,i)=>`<option value="${i+1}" ${i+1===co.count?'selected':''}>${i+1}</option>`).join('')}</select></div></div>
   <div class="field"><label for="idep">Deposit today: <b id="idep-label">${money(co.deposit)}</b> <span class="mut">(minimum ${money(depositFor(total))})</span></label>
   <input type="range" id="idep" min="${depositFor(total)}" max="${Math.max(depositFor(total),total-1000)}" step="100" value="${co.deposit}"></div>
-  <table aria-label="Payment schedule"><thead><tr><th>Payment</th><th>Due date</th><th style="text-align:right">Amount</th></tr></thead>
+  <div class="table-wrap"><table aria-label="Payment schedule"><thead><tr><th>Payment</th><th>Due date</th><th style="text-align:right">Amount</th></tr></thead>
   <tbody>${rows.map(r=>`<tr><td>${r.seq===0?'Deposit (today)':'Payment '+r.seq}</td><td>${fmtDate(r.due)}</td><td style="text-align:right"><b>${money(r.amount)}</b></td></tr>`).join('')}
-  <tr><td colspan="2"><b>Total</b></td><td style="text-align:right"><b>${money(rows.reduce((a,r)=>a+r.amount,0))}</b></td></tr></tbody></table>
+  <tr><td colspan="2"><b>Total</b></td><td style="text-align:right"><b>${money(rows.reduce((a,r)=>a+r.amount,0))}</b></td></tr></tbody></table></div>
   <label class="radio-card" style="margin-top:14px"><input type="checkbox" id="iagree"><span>I agree: my order is released after my final payment is verified. If I miss payments, ML Hairline may cancel the plan under the terms in <a href="policies.html#terms" style="text-decoration:underline">Terms</a>.</span></label>`
  :''}</div>
  <p class="mut" id="co-err" role="alert" style="color:var(--danger)"></p>
@@ -442,7 +442,7 @@ function pagePaySmall(){
  <div class="field"><label for="calc-count">Payments after deposit</label><select id="calc-count">${Array.from({length:calc.freq==='weekly'?cfg.wk:cfg.mo},(_,i)=>`<option ${i+1===calc.count?'selected':''}>${i+1}</option>`).join('')}</select></div></div>
  <p class="mut small">Calculator uses the minimum ${cfg.dep}% deposit. At checkout you can pay a bigger deposit to reduce later payments.</p>
  <a class="btn" href="shop.html">Shop and start a plan</a></div>
- <div class="panel-card"><h3>Your schedule</h3><table><thead><tr><th>Payment</th><th>Due</th><th style="text-align:right">Amount</th></tr></thead>
+ <div class="panel-card"><h3>Your schedule</h3><div class="table-wrap"><table><thead><tr><th>Payment</th><th>Due</th><th style="text-align:right">Amount</th></tr></thead>
  <tbody>${rows.map(r=>`<tr><td>${r.seq===0?'Deposit (today)':'Payment '+r.seq}</td><td>${fmtDate(r.due)}</td><td style="text-align:right"><b>${money(r.amount)}</b></td></tr>`).join('')}
  <tr><td colspan="2"><b>Total</b></td><td style="text-align:right"><b>${money(calc.price)}</b></td></tr></tbody></table></div></div>
  <section class="block"><h2>Questions</h2>

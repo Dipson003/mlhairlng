@@ -254,3 +254,38 @@ footer.site{background:var(--bg)}
 @media(prefers-reduced-motion:reduce){.pre-stroke,.pre-dot,.pre-word,.pre-sub{animation:none!important;stroke-dashoffset:0;opacity:1}.hero-slide{transition:none}}
 .top-mid{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw}
 @media(max-width:760px){.wm-head .nav-actions a[href="shop.html"],.wm-head .nav-actions a[href="account.html"]{display:none}.top-mid{max-width:92vw}}
+
+/* ===== Mobile horizontal-overflow fix (2026-12-19) =====
+   Root causes: mobile header min-content (burger + nowrap logo + 3 icons +
+   gaps + wrap padding) exceeded 360-390px viewports; footer nowrap logo
+   forced its 1fr grid column wider than the screen. */
+img,svg,video{max-width:100%}
+.grid>*,.two-col>*,.foot>*,.steps>*,.stat-grid>*,.form-grid>*,.hero>*,.pdp>*,.strip>*{min-width:0}
+h1,h2,h3{overflow-wrap:break-word}
+.line-item>div{min-width:0}
+.bottom-nav a{min-width:0}
+.browse-menu{min-width:min(260px,90vw)}
+.toolbar .grow{min-width:min(200px,100%)}
+#nl-email{min-width:0}
+.foot .logo{white-space:normal;overflow-wrap:break-word}
+body{overflow-x:clip}
+@media(max-width:960px){
+ .grid.c4,.grid.c3{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .grid.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .foot{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ .wrap{padding:0 16px}
+ .wm-head{grid-template-columns:auto minmax(0,1fr) auto;gap:10px}
+ .wm-logo{font-size:.98rem;letter-spacing:.07em;min-width:0;overflow:hidden;text-overflow:ellipsis}
+ .wm-head .burger{width:42px;height:42px}
+ .wm-head .nav-actions{gap:2px}
+ .wm-head .nav-actions .icon-btn{width:38px;height:38px}
+ .foot{gap:22px}
+ .foot .logo{font-size:1.15rem;letter-spacing:.06em}
+ .panel-card{padding:20px 16px}
+ .admin-main{padding:20px 16px}
+ td,th{padding:10px 6px;overflow-wrap:break-word}
+ .hero-bar{width:34px}
+}
