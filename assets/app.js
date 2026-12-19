@@ -18,27 +18,30 @@ const deliveryFees=()=>(content().delivery||{}).fees||{Ogun:3000,Lagos:4000,Oyo:
 const bank=()=>content().bank||{};
 function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');document.body.appendChild(t)}t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
 /* Supabase REST + Auth (no CDN dependency) */
+const fetchT=(url,opts,ms)=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||8000);
+ return fetch(url,Object.assign({},opts||{},{signal:c.signal})).finally(()=>clearTimeout(t))
+  .catch(e=>{if(e&&e.name==='AbortError')throw new Error('Connection timed out. Check your network and try again.');throw e})};
 const SB={
  token(){try{const s=JSON.parse(localStorage.getItem('ml_session')||'null');return s&&s.access_token?s.access_token:null}catch(e){return null}},
  user(){try{const s=JSON.parse(localStorage.getItem('ml_session')||'null');return s?s.user:null}catch(e){return null}},
  headers(extra){return Object.assign({'apikey':CFG.supabaseKey,'Authorization':'Bearer '+(this.token()||CFG.supabaseKey),'Content-Type':'application/json'},extra||{})},
- async req(path,opts){const r=await fetch(CFG.supabaseUrl+path,Object.assign({headers:this.headers(opts&&opts.headers)},opts||{}));const txt=await r.text();let data=null;try{data=txt?JSON.parse(txt):null}catch(e){data=txt}
+ async req(path,opts){const r=await fetchT(CFG.supabaseUrl+path,Object.assign({headers:this.headers(opts&&opts.headers)},opts||{}));const txt=await r.text();let data=null;try{data=txt?JSON.parse(txt):null}catch(e){data=txt}
   if(!r.ok){const msg=(data&&(data.message||data.msg||data.error_description||data.hint))||('Request failed ('+r.status+')');throw new Error(msg)}return data},
  select(table,q){return this.req('/rest/v1/'+table+'?'+(q||'select=*'))},
  insert(table,row){return this.req('/rest/v1/'+table,{method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify(row)})},
  update(table,q,row){return this.req('/rest/v1/'+table+'?'+q,{method:'PATCH',headers:{'Prefer':'return=representation'},body:JSON.stringify(row)})},
  del(table,q){return this.req('/rest/v1/'+table+'?'+q,{method:'DELETE'})},
  rpc(fn,args){return this.req('/rest/v1/rpc/'+fn,{method:'POST',body:JSON.stringify(args||{})})},
- async auth(path,body){const r=await fetch(CFG.supabaseUrl+'/auth/v1/'+path,{method:'POST',headers:{'apikey':CFG.supabaseKey,'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));
+ async auth(path,body){const r=await fetchT(CFG.supabaseUrl+'/auth/v1/'+path,{method:'POST',headers:{'apikey':CFG.supabaseKey,'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(d.msg||d.error_description||d.message||'Authentication failed');return d},
  async signIn(email,password){const d=await this.auth('token?grant_type=password',{email,password});localStorage.setItem('ml_session',JSON.stringify(d));return d},
  async signUp(email,password,name){const d=await this.auth('signup',{email,password,data:{full_name:name||''}});if(d.access_token)localStorage.setItem('ml_session',JSON.stringify(d));return d},
  async signOut(){try{await this.req('/auth/v1/logout',{method:'POST'})}catch(e){}localStorage.removeItem('ml_session')},
  async uploadProof(file){const u=this.user();const path=(u?u.id:'guest')+'/'+Date.now()+'-'+file.name.replace(/[^\w.\-]+/g,'_');
-  const r=await fetch(CFG.supabaseUrl+'/storage/v1/object/payment-proofs/'+path,{method:'POST',headers:{'apikey':CFG.supabaseKey,'Authorization':'Bearer '+(this.token()||CFG.supabaseKey),'Content-Type':file.type||'application/octet-stream','x-upsert':'true'},body:file});
+  const r=await fetchT(CFG.supabaseUrl+'/storage/v1/object/payment-proofs/'+path,{method:'POST',headers:{'apikey':CFG.supabaseKey,'Authorization':'Bearer '+(this.token()||CFG.supabaseKey),'Content-Type':file.type||'application/octet-stream','x-upsert':'true'},body:file},30000);
   if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.message||'Receipt upload failed')}return path}
 };
-window.ML={SB,esc,money,eff,toast,waLink,waNum,instCfg,deliveryFees,bank,content,settings,get DB(){return DB}};
+window.ML={SB,esc,money,eff,toast,waLink,waNum,instCfg,deliveryFees,bank,content,settings,fetchT,get DB(){return DB}};
 async function loadData(){
  const tables=['products','categories','hero_slides','testimonials','posts','pages','transformations'];
  await Promise.all(tables.map(async t=>{try{const d=await SB.select(t,'select=*');if(Array.isArray(d)&&d.length)DB[t]=d}catch(e){}}));
@@ -525,6 +528,7 @@ async function renderPage(){
 }
 document.addEventListener('DOMContentLoaded',async()=>{
  if(localStorage.getItem('ml_theme')==='dark')document.documentElement.dataset.theme='dark';
+ if(document.body.dataset.page==='admin')return;
  renderChrome();renderPage();
  await loadData();renderChrome();
  if(document.body.dataset.page!=='checkout')renderPage();

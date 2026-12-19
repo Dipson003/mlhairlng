@@ -1,4 +1,5 @@
 'use strict';
+(()=>{
 const {SB,esc,money,toast,waLink,fmtDate:FD}=window.ML;const fmtDate=window.ML.fmtDate||(d=>new Date(d).toLocaleDateString('en-NG',{day:'numeric',month:'short',year:'numeric'}));
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let section='dashboard',cache={};
@@ -15,11 +16,17 @@ const FIELDS={
  pages:[['slug','Slug','text'],['title','Title','text'],['body','Body','textarea']]
 };
 async function boot(){
+ try{
  if(localStorage.getItem('ml_theme')==='dark')document.documentElement.dataset.theme='dark';
  const user=SB.user();
  if(!user)return loginView();
  let admin=false;
- try{admin=await SB.rpc('is_admin')}catch(e){admin=false}
+ try{admin=await SB.rpc('is_admin')}catch(e){
+  $('#admin-app').innerHTML=`<div class="wrap" style="padding:60px 20px;max-width:560px"><h1>Admin</h1>
+  <p class="mut">We could not verify your admin access: ${esc(e.message||'connection problem')}. You have not been signed in as admin.</p>
+  <button class="btn" id="retry">Try again</button> <button class="btn ghost" id="out">Sign out</button></div>`;
+  $('#retry').onclick=boot;$('#out').onclick=async()=>{await SB.signOut();boot()};return;
+ }
  if(admin!==true){
   $('#admin-app').innerHTML=`<div class="wrap" style="padding:60px 20px;max-width:560px"><h1>Owner only</h1>
   <p class="mut">You are signed in as ${esc(user.email)}, but this account is not an ML Hairline admin. Sign in with the owner account.</p>
@@ -27,6 +34,7 @@ async function boot(){
   $('#out').onclick=async()=>{await SB.signOut();boot()};return;
  }
  shell();render();
+ }catch(e){loginView();const er=$('#err');if(er)er.textContent='Something went wrong loading admin. Please try logging in again.'}
 }
 function loginView(){
  $('#admin-app').innerHTML=`<div class="wrap" style="padding:60px 20px;max-width:480px">
@@ -35,7 +43,8 @@ function loginView(){
  <div class="field"><label for="p">Password</label><input id="p" type="password" autocomplete="current-password" required></div>
  <p id="err" role="alert" style="color:var(--danger)"></p><button class="btn" style="width:100%">Log in to admin</button></form></div>`;
  $('#login').addEventListener('submit',async e=>{e.preventDefault();
-  try{await SB.signIn($('#e').value.trim(),$('#p').value);boot()}catch(ex){$('#err').textContent=ex.message}});
+  const btn=e.target.querySelector('button');btn.disabled=true;btn.textContent='Logging in…';$('#err').textContent='';
+  try{await SB.signIn($('#e').value.trim(),$('#p').value);await boot()}catch(ex){$('#err').textContent=ex.message;btn.disabled=false;btn.textContent='Log in to admin'}});
 }
 function shell(){
  $('#admin-app').innerHTML=`<div class="admin-shell"><aside class="admin-side">
@@ -96,7 +105,7 @@ async function viewCrud(table){
   $$('[data-upload]').forEach(inp=>inp.addEventListener('change',async()=>{
    const file=inp.files[0];if(!file)return;toast('Uploading image…');
    try{const path=table+'/'+Date.now()+'-'+file.name.replace(/[^\w.\-]+/g,'_');
-    const r=await fetch(CFG_URL()+'/storage/v1/object/product-images/'+path,{method:'POST',headers:{'apikey':CFG_KEY(),'Authorization':'Bearer '+SB.token(),'Content-Type':file.type,'x-upsert':'true'},body:file});
+    const r=await window.ML.fetchT(CFG_URL()+'/storage/v1/object/product-images/'+path,{method:'POST',headers:{'apikey':CFG_KEY(),'Authorization':'Bearer '+SB.token(),'Content-Type':file.type,'x-upsert':'true'},body:file},30000);
     if(!r.ok)throw new Error('Upload failed');
     document.querySelector(`[name="${inp.dataset.upload}"]`).value=CFG_URL()+'/storage/v1/object/public/product-images/'+path;toast('Image uploaded');
    }catch(e){toast(e.message)}}));
@@ -246,4 +255,5 @@ async function viewSettings(){
    popup:{on:$('#s-pop-on').checked,title:$('#s-pop-title').value.trim(),text:$('#s-pop-text').value.trim(),code:$('#s-pop-code').value.trim(),delay:popup.delay||4},content});
    toast('Settings saved')}catch(ex){$('#s-err').textContent=ex.message}});
 }
-document.addEventListener('DOMContentLoaded',boot);
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
