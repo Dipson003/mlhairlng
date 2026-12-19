@@ -67,22 +67,76 @@ function productCard(p){const price=eff(p.price,p.sale_price);const sale=price<(
  <div class="buy-row" style="margin:14px 0 0"><button class="btn sm" onclick="ML.add(${JSON.stringify(String(p.id))})" ${p.in_stock===false?'disabled':''}>${p.in_stock===false?'Out of stock':'Add to cart'}</button>
  <button class="icon-btn" aria-label="Save ${esc(p.name)} to wishlist" onclick="ML.wish(${JSON.stringify(String(p.id))})">${wish.includes(String(p.id))?'♥':'♡'}</button></div></div></article>`}
 ML.add=id=>addToCart(id,'',1);ML.wish=id=>toggleWish(String(id));
+
+/* ---------- WoodMart entry: animated ML logo preloader (once per session, never admin) ---------- */
+function mlPreloader(){
+ try{
+  if(document.body.dataset.page==='admin')return;
+  if(sessionStorage.getItem('ml_preloaded'))return;
+  sessionStorage.setItem('ml_preloaded','1');
+  const reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const d=document.createElement('div');d.id='ml-preloader';d.setAttribute('aria-hidden','true');
+  d.innerHTML=`<div class="pre-logo"><svg viewBox="0 0 120 64" fill="none" aria-hidden="true"><path class="pre-stroke" d="M8 54 V12 L34 44 L60 12 V54" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path class="pre-stroke pre-stroke2" d="M74 54 V12 M74 33 H104 M104 54 V12" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle class="pre-dot" cx="112" cy="54" r="4"/></svg><div class="pre-word">ML HAIRLINE<span>.</span></div><div class="pre-sub">Quality wigs · Affordable luxury</div></div>`;
+  document.body.appendChild(d);
+  const done=()=>{d.classList.add('done');setTimeout(()=>d.remove(),450)};
+  setTimeout(done,reduced?250:1450);
+  setTimeout(()=>{if(d.isConnected)d.remove()},1900); /* hard timeout: never blocks */
+ }catch(e){}
+}
+/* ---------- WoodMart hero slider ---------- */
+let heroTimer=null,heroIdx=0;
+function heroGo(i){
+ const slides=$$('.hero-slide'),bars=$$('.hero-bar');
+ if(!slides.length)return;
+ heroIdx=((i%slides.length)+slides.length)%slides.length;
+ slides.forEach((el,k)=>{el.classList.toggle('on',k===heroIdx);el.setAttribute('aria-hidden',k===heroIdx?'false':'true')});
+ bars.forEach((el,k)=>{el.classList.toggle('on',k===heroIdx);el.setAttribute('aria-current',k===heroIdx?'true':'false')});
+}
+ML.hero=(d)=>{heroGo(heroIdx+d);heroAuto()};
+ML.heroTo=(i)=>{heroGo(i);heroAuto()};
+function heroAuto(){
+ clearInterval(heroTimer);
+ const box=$('#hero-slider');if(!box||$$('.hero-slide').length<2)return;
+ if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ heroTimer=setInterval(()=>{if(!document.hidden)heroGo(heroIdx+1)},5200);
+}
+function initHero(){
+ const box=$('#hero-slider');if(!box)return;
+ heroIdx=0;heroGo(0);heroAuto();
+ ['mouseenter','focusin','touchstart'].forEach(ev=>box.addEventListener(ev,()=>clearInterval(heroTimer),{passive:true}));
+ ['mouseleave','focusout'].forEach(ev=>box.addEventListener(ev,heroAuto));
+ let x0=null;
+ box.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
+ box.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>42)heroGo(heroIdx+(dx<0?1:-1));x0=null;heroAuto()},{passive:true});
+}
+ML.browse=()=>{const m=$('#browse-menu');if(m){const open=m.classList.toggle('open');const b=$('#browse-btn');if(b)b.setAttribute('aria-expanded',open?'true':'false')}};
+
 function renderChrome(){
  const page=document.body.dataset.page;if(page==='admin')return;
  const banner=settings().banner;
- const head=$('#site-head');if(head)head.innerHTML=`${banner?`<div class="topbar">${esc(banner)}</div>`:''}
- <div class="wrap nav"><button class="icon-btn burger" aria-label="Open menu" onclick="document.getElementById('mainnav').classList.toggle('open')">☰</button>
- <a class="logo" href="index.html">ML <em>Hairline</em></a>
- <nav id="mainnav" aria-label="Main">
- <a href="shop.html">Shop</a><a href="collections.html">Collections</a><a href="pay-small-small.html">Pay Small Small</a><a href="journal.html">Hair Journal</a><a href="about.html">About</a><a href="contact.html">Contact</a></nav>
- <div class="nav-actions">
- <button class="icon-btn" aria-label="Toggle dark mode" onclick="ML.theme()">${document.documentElement.dataset.theme==='dark'?'☀':'☾'}</button>
- <a class="icon-btn" href="account.html" aria-label="My account">👤</a>
- <a class="icon-btn" href="wishlist.html" aria-label="Wishlist">♡${wish.length?`<span class="badge">${wish.length}</span>`:''}</a>
- <button class="icon-btn" aria-label="Open cart" onclick="ML.drawer()">🛍${cartCount()?`<span class="badge">${cartCount()}</span>`:''}</button>
+ const head=$('#site-head');if(head)head.innerHTML=`
+ <div class="topbar"><div class="wrap topbar-in"><span class="top-left"><a href="${waLink('Hello ML Hairline, I need help choosing hair.')}" target="_blank" rel="noopener">WhatsApp 0810 942 6005</a></span><span class="top-mid">${esc(banner||'Quality wigs · Affordable luxury')}</span><span class="top-right"><a href="track-order.html">Track order</a><a href="account.html">My account</a></span></div></div>
+ <div class="wrap wm-head">
+  <button class="icon-btn burger" aria-label="Open menu" onclick="document.getElementById('mainnav').classList.toggle('open')">☰</button>
+  <nav class="wm-left" aria-label="Quick"><a href="shop.html">Shop</a><a href="collections.html">Collections</a><a href="pay-small-small.html">Pay Small Small</a></nav>
+  <a class="logo wm-logo" href="index.html" aria-label="ML Hairline home">ML HAIRLINE<em>.</em></a>
+  <div class="nav-actions">
+   <a class="icon-btn" href="shop.html" aria-label="Search hair">⌕</a>
+   <button class="icon-btn" aria-label="Toggle dark mode" onclick="ML.theme()">${document.documentElement.dataset.theme==='dark'?'☀':'☾'}</button>
+   <a class="icon-btn" href="account.html" aria-label="My account">👤</a>
+   <a class="icon-btn" href="wishlist.html" aria-label="Wishlist">♡${wish.length?`<span class="badge">${wish.length}</span>`:''}</a>
+   <button class="icon-btn" aria-label="Open cart" onclick="ML.drawer()">🛍${cartCount()?`<span class="badge">${cartCount()}</span>`:''}</button>
+  </div>
+ </div>
+ <div class="wm-navrow"><div class="wrap wm-nav-in">
+  <div class="browse-wrap"><button id="browse-btn" class="browse-btn" aria-haspopup="true" aria-expanded="false" onclick="ML.browse()">☰ Browse Categories <span aria-hidden="true">▾</span></button>
+  <div id="browse-menu" class="browse-menu">${DB.categories.map(c=>`<a href="shop.html?cat=${encodeURIComponent(c.name)}">${esc(c.name)}<span>→</span></a>`).join('')}<a href="shop.html">All hair<span>→</span></a></div></div>
+  <nav id="mainnav" aria-label="Main">
+  <a href="index.html">Home</a><a href="shop.html">Shop</a><a href="collections.html">Collections</a><a href="pay-small-small.html">Pay Small Small</a><a href="journal.html">Hair Journal</a><a href="about.html">About</a><a href="contact.html">Contact</a></nav>
+  <span class="wm-nav-note">Pay small small available</span>
  </div></div>`;
  const foot=$('#site-foot');if(foot)foot.innerHTML=`<div class="wrap foot">
- <div><a class="logo" href="index.html">ML <em>Hairline</em></a><p class="mut">Quality wigs, affordable luxury. Order online or chat with us on WhatsApp — delivery across Nigeria and worldwide on request.</p>
+ <div><a class="logo" href="index.html">ML HAIRLINE<em>.</em></a><p class="mut">Quality wigs, affordable luxury. Order online or chat with us on WhatsApp — delivery across Nigeria and worldwide on request.</p>
  <p><a href="${waLink('Hello ML Hairline, I need help choosing hair.')}" target="_blank" rel="noopener">WhatsApp: 0810 942 6005</a></p></div>
  <div><h3>Shop</h3><a href="shop.html">All hair</a><a href="collections.html">Collections</a><a href="pay-small-small.html">Pay Small Small</a><a href="wishlist.html">Wishlist</a></div>
  <div><h3>Help</h3><a href="track-order.html">Track my order</a><a href="faq.html">FAQ</a><a href="contact.html">Contact us</a><a href="account.html">My account</a></div>
@@ -130,17 +184,27 @@ ML.remove=i=>{cart.splice(i,1);saveCart();renderChrome();ML.drawer(true);if(['ca
 const app=()=>$('#app');
 function stars(n){n=Math.round(+n||0);return '★★★★★'.slice(0,n)+'☆☆☆☆☆'.slice(0,5-n)}
 function pageHome(){
- const hero=DB.hero_slides[DB.hero_slides.length-1]||DB.hero_slides[0]||{};
+ const slides=(DB.hero_slides||[]).filter(h=>h&&h.image_url);
  const featured=DB.products.slice(0,4);
- app().innerHTML=`<div class="wrap">
- <div class="hero"><div><div class="eyebrow">${esc(hero.kicker||'Quality wigs · Affordable luxury')}</div>
- <h1>${esc((hero.title||'Styled to turn heads.').trim())}</h1>
- <p class="lede">${esc(hero.subtitle||'Real ML Hairline units, honest prices in naira, and pay-small-small plans for approved customers.')}</p>
- <div class="buy-row"><a class="btn" href="shop.html">Shop now</a><a class="btn ghost" href="pay-small-small.html">Pay small small</a></div>
- <div class="trust"><span>✓ Real product photos</span><span>✓ WhatsApp support</span><span>✓ Delivery by state, shown upfront</span><span>✓ Order tracking</span></div></div>
- <div class="hero-img"><img src="${esc(hero.image_url||(featured[0]||{}).image_url||'')}" alt="ML Hairline wig"></div></div>
+ const heroSlides=slides.length?slides:[{kicker:'Quality wigs · Affordable luxury',title:'Styled to turn heads.',subtitle:'Real ML Hairline units, honest prices in naira, and pay-small-small plans for approved customers.',button_text:'Shop now',image_url:(featured[0]||{}).image_url||''}];
+ app().innerHTML=`
+ <section id="hero-slider" class="hero-slider" aria-roledescription="carousel" aria-label="ML Hairline highlights">
+  ${heroSlides.map((h,i)=>`<div class="hero-slide${i===0?' on':''}" aria-hidden="${i===0?'false':'true'}">
+   ${h.image_url?`<img src="${esc(h.image_url)}" alt="ML Hairline wig" ${i===0?'fetchpriority="high"':'loading="lazy"'}>`:''}
+   <div class="wrap hero-content"><div class="hero-copy">
+    <div class="eyebrow">${esc((h.kicker||'Quality wigs · Affordable luxury').trim())}</div>
+    <h1>${esc((h.title||'Styled to turn heads.').trim())}</h1>
+    ${h.subtitle?`<p class="lede">${esc(h.subtitle.trim())}</p>`:''}
+    <div class="buy-row"><a class="btn" href="shop.html">${esc(h.button_text||'Shop now')}</a><a class="btn ghost" href="pay-small-small.html">Pay small small</a></div>
+   </div></div></div>`).join('')}
+  ${heroSlides.length>1?`<button class="hero-arrow prev" aria-label="Previous slide" onclick="ML.hero(-1)">‹</button>
+  <button class="hero-arrow next" aria-label="Next slide" onclick="ML.hero(1)">›</button>
+  <div class="hero-bars">${heroSlides.map((h,i)=>`<button class="hero-bar${i===0?' on':''}" aria-label="Go to slide ${i+1}" aria-current="${i===0?'true':'false'}" onclick="ML.heroTo(${i})"></button>`).join('')}</div>`:''}
+ </section>
+ <div class="wrap">
+ <div class="trust trust-row"><span>✓ Real product photos</span><span>✓ WhatsApp support</span><span>✓ Delivery by state, shown upfront</span><span>✓ Order tracking</span></div>
  <section class="block"><div class="sec-head"><div><div class="eyebrow">Collections</div><h2>Shop by collection</h2></div><a href="collections.html">View all →</a></div>
- <div class="grid c4">${DB.categories.map(c=>`<a class="cat-card" href="shop.html?cat=${encodeURIComponent(c.name)}"><img loading="lazy" src="${esc(c.image_url||'')}" alt="${esc(c.name)} collection"><span>${esc(c.name)}</span></a>`).join('')}</div></section>
+ <div class="grid c3 cat-panels">${DB.categories.slice(0,3).map(c=>`<a class="cat-card" href="shop.html?cat=${encodeURIComponent(c.name)}"><img loading="lazy" src="${esc(c.image_url||'')}" alt="${esc(c.name)} collection"><span class="cat-label"><b>${esc(c.name)}</b><small>Shop now →</small></span></a>`).join('')}</div></section>
  <section class="block"><div class="sec-head"><div><div class="eyebrow">Best sellers</div><h2>Most loved units</h2></div><a href="shop.html">Shop all →</a></div>
  <div class="grid c4">${featured.map(productCard).join('')}</div></section>
  <section class="block"><div class="strip"><div><div class="eyebrow">Pay Small Small</div><h2>Start with a deposit, finish at your pace</h2>
@@ -152,6 +216,7 @@ function pageHome(){
  ${DB.posts.length?`<section class="block"><div class="sec-head"><div><div class="eyebrow">Hair Journal</div><h2>Guides &amp; care tips</h2></div><a href="journal.html">Read all →</a></div>
  <div class="grid c3">${DB.posts.slice(0,3).map(postCard).join('')}</div></section>`:''}
  </div>`;
+ initHero();
 }
 function postCard(p){return `<article class="card"><a class="ph" href="journal.html#post-${esc(p.id)}"><img loading="lazy" src="${esc(p.image_url||'')}" alt=""></a><div class="bd"><h3><a href="journal.html#post-${esc(p.id)}">${esc(p.title)}</a></h3><a href="journal.html#post-${esc(p.id)}">Read guide →</a></div></article>`}
 let shopState={q:'',cat:'All',sort:'featured',sale:false,stock:false};
@@ -529,6 +594,7 @@ async function renderPage(){
 document.addEventListener('DOMContentLoaded',async()=>{
  if(localStorage.getItem('ml_theme')==='dark')document.documentElement.dataset.theme='dark';
  if(document.body.dataset.page==='admin')return;
+ mlPreloader();
  renderChrome();renderPage();
  await loadData();renderChrome();
  if(document.body.dataset.page!=='checkout')renderPage();
