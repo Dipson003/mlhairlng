@@ -410,3 +410,97 @@ footer.site{padding:64px 0 120px;background:var(--muted-bg)}
  .ml-status-row{gap:14px}
 }
 @media(prefers-reduced-motion:reduce){.card,.quick-view{transition:none}}
+
+/* ===== WoodMart + Astra complete model v6 (approved 2026-12-19) ===== */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.cur-select{min-height:36px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);padding:4px 10px;font-weight:650;font-size:.82rem;cursor:pointer}
+.top-right{align-items:center}
+.off-badge{display:inline-block;margin-left:8px;background:var(--green);color:#fff;font-size:.72rem;font-weight:800;padding:3px 8px;border-radius:999px;vertical-align:2px}
+[data-theme=dark] .off-badge{background:#1e7a4c}
+.pricebox .was{text-decoration:line-through;text-decoration-thickness:2px}
+.pricebox.big .price{font-size:1.6rem}.pricebox.big .was{font-size:1.1rem}
+.swatches{display:flex;gap:8px;align-items:center;justify-content:center;margin:8px 0 4px;flex-wrap:wrap}
+.swatches.qv-sw,.swatches.pdp-sw{justify-content:flex-start}
+.swatch{width:26px;height:26px;min-height:26px;border-radius:999px;border:2px solid var(--bg);outline:1px solid var(--line);cursor:pointer;padding:0}
+.swatch.lg{width:34px;height:34px;min-height:34px}
+.swatch.on{outline:2px solid var(--green2);outline-offset:2px}
+.card .ph{position:relative;display:block}
+.card .ph .quick-view{border:0;cursor:pointer;min-height:44px}
+@media(hover:none){.card .ph .quick-view{display:block;opacity:1;transform:none;position:static;margin-top:8px;box-shadow:none;border:1px solid var(--line)}}
+/* mega menu */
+.browse-menu.mega{min-width:min(860px,92vw);padding:26px;display:none;grid-template-columns:1fr 1fr 1fr 1.3fr;gap:28px;border-radius:18px}
+.browse-menu.mega.open{display:grid}
+.mega-col h4{margin:0 0 12px;font-size:.78rem;letter-spacing:.18em;text-transform:uppercase;color:var(--green2)}
+.mega-col a{display:block;padding:7px 0;border:0;font-weight:600}
+.mega-feat{display:block;border:0;padding:0}
+.mega-feat img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px}
+.mega-feat span{display:block;margin-top:10px}.mega-feat small{text-transform:uppercase;letter-spacing:.16em;color:var(--muted);font-size:.7rem}
+.mega-feat b{display:block;font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.drawer-cats,.drawer-cur{display:none}
+/* live search + quick view */
+#search-box,#qv-box{display:none}
+#search-box.open,#qv-box.open{display:block;position:fixed;inset:0;z-index:180}
+#search-box .scrim,#qv-box .scrim{position:absolute;inset:0;background:rgba(10,18,13,.55)}
+.search-sheet{position:absolute;top:0;left:50%;transform:translateX(-50%);width:min(720px,100vw);max-height:88dvh;overflow:auto;background:var(--bg);border-radius:0 0 22px 22px;padding:20px;box-shadow:var(--shadow)}
+.search-head{display:flex;gap:10px;align-items:center}
+.search-head input{flex:1;min-height:52px;border:1px solid var(--line);border-radius:999px;padding:12px 20px;background:var(--surface);color:var(--text);font-size:1rem;min-width:0}
+.search-pop{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.search-item{display:flex;gap:14px;align-items:center;padding:12px 6px;border-bottom:1px solid var(--line)}
+.search-item img{width:58px;height:68px;object-fit:cover;border-radius:10px}
+.search-item small{display:block}
+.qv-sheet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(860px,94vw);max-height:92dvh;overflow:auto;background:var(--bg);border-radius:24px;padding:26px;box-shadow:var(--shadow)}
+.qv-close{position:absolute;top:14px;right:14px;z-index:3}
+.qv-grid{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start}
+.qv-img{position:relative}.qv-img img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:18px}
+.qv-info h2{margin:.15em 0 .3em}
+/* collections tiles: photo full, label below */
+.cat-tile{display:block;color:var(--text)}
+.cat-img{display:block;border-radius:20px;overflow:hidden;aspect-ratio:4/5;background:var(--muted-bg)}
+.cat-img img{width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
+.cat-tile:hover .cat-img img{transform:scale(1.05)}
+.cat-cap{display:block;padding:14px 4px 0;text-align:left}
+.cat-cap b{font-family:var(--serif);font-weight:400;font-size:1.3rem;letter-spacing:.03em;display:block}
+.cat-cap small{font-weight:650;color:var(--green2);letter-spacing:.1em;text-transform:uppercase;font-size:.74rem}
+/* footer redesign */
+footer.site{padding:56px 0 130px;font-size:.94rem}
+.foot{grid-template-columns:1.5fr .8fr .8fr .8fr 1.2fr;gap:34px}
+.foot-brand p{line-height:1.65;max-width:34ch}
+.foot-contact a{display:inline;padding:2px 0}
+.foot-cur{display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+.foot-col summary{font-family:var(--serif);font-size:1.08rem;letter-spacing:.06em;cursor:pointer;list-style:none;padding:4px 0 10px}
+.foot-col summary::-webkit-details-marker{display:none}
+.foot-col a{padding:5px 0}
+.foot-news h3{font-family:var(--serif);font-weight:400;margin-top:0}
+#nl-form{display:flex;gap:8px;flex-wrap:wrap}
+#nl-email{flex:1 1 150px;min-width:0;min-height:48px;border:1px solid var(--line);border-radius:999px;padding:11px 16px;background:var(--surface);color:var(--text)}
+.foot-bar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:40px;padding-top:20px;border-top:1px solid var(--line);font-size:.85rem}
+/* WhatsApp logo only */
+.wa-float{width:52px;height:52px;min-height:52px;border-radius:999px;display:flex;align-items:center;justify-content:center;padding:0;background:#25d366;color:#fff;bottom:92px}
+.wa-float:hover{filter:brightness(1.05)}
+@media(max-width:960px){.foot{grid-template-columns:1fr 1fr}.foot-brand,.foot-news{grid-column:1/-1}}
+@media(max-width:760px){
+ .wm-head .nav-actions .icon-btn{width:44px;height:44px}
+ .wm-head .burger{width:44px;height:44px}
+ .grid.c4.cat-panels{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ .cat-img{aspect-ratio:3/4;border-radius:16px}
+ .cat-cap b{font-size:1.12rem}
+ .qv-sheet{left:0;right:0;top:auto;bottom:0;transform:none;width:100vw;max-height:92dvh;border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+ .qv-grid{grid-template-columns:1fr;gap:16px}
+ .qv-img img{aspect-ratio:16/11}
+ .search-sheet{height:100dvh;max-height:100dvh;border-radius:0;padding:16px}
+ .drawer-cats{display:block}.drawer-cats a{padding-left:14px!important;color:var(--muted)}
+ .drawer-cur{display:flex;align-items:center;gap:12px;padding:14px 0;font-weight:650}
+ #mainnav{max-height:calc(100dvh - 120px);overflow:auto}
+ .foot{grid-template-columns:1fr;gap:8px}
+ .foot-brand{margin-bottom:14px}
+ .foot-col{border-top:1px solid var(--line);padding:6px 0}
+ .foot-col summary{padding:12px 0;display:flex;justify-content:space-between;align-items:center}
+ .foot-col summary::after{content:"+";font-size:1.2rem;color:var(--green2)}
+ .foot-col[open] summary::after{content:"–"}
+ .foot-col a{padding:8px 0}
+ .foot-news{margin-top:18px}
+ .foot-bar{flex-direction:column}
+ footer.site{padding-bottom:150px}
+ .wa-float{bottom:88px;right:16px}
+ .sec-head h2{font-size:1.9rem}
+}
