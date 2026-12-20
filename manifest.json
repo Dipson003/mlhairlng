@@ -1,1 +1,9 @@
-{"name":"ML Hairline","short_name":"ML Hairline","start_url":"index.html","display":"standalone","background_color":"#ffffff","theme_color":"#1e7a4c","icons":[]}
+{
+ "name": "ML Marketplace",
+ "short_name": "ML Market",
+ "start_url": "index.html",
+ "display": "standalone",
+ "background_color": "#ffffff",
+ "theme_color": "#1e7a4c",
+ "icons": []
+}

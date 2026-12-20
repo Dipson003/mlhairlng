@@ -63,3 +63,17 @@ GitHub shows at your domain registrar.
 - World-class admin: grouped sidebar, topbar search/notifications/profile, real KPI/chart/recent-orders dashboard (computed from Supabase, no example numbers).
 - Display: Fresh Leaf #1E7A4C stays; ivory light, warm brown-black dark, soft rounded cards, floating pill nav, red discount.
 - ML Assistant customer centre: small round logo button, smart FAQ/recommendations from real products, WhatsApp handoff; settings in Admin → ML Assistant (`settings.content.ml_assistant`, no SQL). Phase 2 true AI needs a secure backend — never put an AI key in frontend code.
+
+## v10 (2026-12-20) — ML Marketplace Phase 1
+Switch completely to universal multi-vendor marketplace: everybody can sell
+(electronics, phones, fashion, beauty, home, anything legal). ML Hairline is the
+official store inside (products with no seller). Homepage motion, universal
+categories, shop filters/recommended/deals/recently viewed, Sell on ML with
+strict KYC, Seller Centre (own products/orders pipeline/earnings), post product
+with moderation, super-admin sellers/KYC + product moderation + commission by
+category (Electronics/Phones/Computing/Groceries 5%, Home/Appliances/Sports/
+Baby/Automotive/Other 8%, Fashion/Beauty & Hair 10%, editable), cart split by
+seller, seller-or-ML delivery, escrow-or-direct payment checkout.
+Database: owner runs workspace/your_files/ml-marketplace/ML-MARKETPLACE-COMPLETE.sql
+once in Supabase SQL Editor. Before that, seller registration/product drafts are
+saved pending on-device with WhatsApp onboarding; no fake listings are shown.
