@@ -781,12 +781,14 @@ async function pageAccount(){
   const pct=o.total?Math.min(100,Math.round((+o.paid||0)/o.total*100)):0;
   return `<div class="panel-card" style="margin-bottom:16px"><div class="row"><b>${esc(o.tracking_code||'Order')}</b><span class="pill">${esc(o.status||'received')}</span></div>
   <p class="mut small">${fmtDate(o.created_at)} · ${(Array.isArray(o.items)?o.items:[]).map(it=>esc(it.name)+' x'+esc(it.qty||it.qt||1)).join(', ')}</p>
-  <div class="row"><span>Total</span><b>${money(o.total)}</b></div><div class="row"><span>Paid</span><b>${money(o.paid||0)}</b></div>
-  <div class="row"><span>Balance</span><b>${money(Math.max(0,(+o.total)-(+o.paid||0)))}</b></div>
+  <div class="row"><span>Total</span><b>${money(o.total)}</b></div><div class="row"><span>Paid so far</span><b>${money(o.paid||0)}</b></div>
+  <div class="row"><span>Remaining</span><b>${money(Math.max(0,(+o.total)-(+o.paid||0)))}</b></div>
+  ${rows.length&&(+o.total)>0&&(+o.paid||0)>=(+o.total)&&!['shipped','delivered','cancelled'].includes(o.status)?'<p class="note"><b>Fully paid ✓</b> Your order is ready to release — we will dispatch and update you.</p>':''}
+  ${rows.length?(()=>{const nx=rows.filter(x=>x.status!=='paid').sort((a,b)=>a.due_date<b.due_date?-1:1)[0];return nx?`<p class="mut small">Next due: <b>${money(Math.max(0,(+nx.amount)-(+nx.paid||0)))}</b> on ${fmtDate(nx.due_date)}</p>`:''})():''}
   ${rows.length?`<div class="progress" aria-label="${pct}% paid"><i style="width:${pct}%"></i></div><p class="mut small">${pct}% paid</p>
-  <div class="table-wrap"><table><thead><tr><th>Payment</th><th>Due</th><th>Amount</th><th>Status</th></tr></thead><tbody>
+  <div class="table-wrap"><table><thead><tr><th>Payment</th><th>Due</th><th>Amount</th><th>Paid</th><th>Left</th><th>Status</th></tr></thead><tbody>
   ${rows.map(x=>{const st=x.status==='paid'?'Paid':x.due_date<new Date().toISOString().slice(0,10)?'Overdue':(+x.paid>0?'Part-paid':'Due');
-   return `<tr><td>${x.seq===0?'Deposit':'Payment '+x.seq}</td><td>${fmtDate(x.due_date)}</td><td>${money(x.amount)}</td><td><span class="pill ${st==='Overdue'?'bad':st==='Paid'?'':'warn'}">${st}</span></td></tr>`}).join('')}
+   return `<tr><td>${x.seq===0?'Deposit':'Payment '+x.seq}</td><td>${fmtDate(x.due_date)}</td><td>${money(x.amount)}</td><td>${money(x.paid||0)}</td><td>${money(Math.max(0,(+x.amount)-(+x.paid||0)))}</td><td><span class="pill ${st==='Overdue'?'bad':st==='Paid'?'':'warn'}">${st==='Paid'?'Paid ✓':st}</span></td></tr>`}).join('')}
   </tbody></table></div>
   <form class="receipt-form" data-order="${esc(o.id)}" style="margin-top:14px"><div class="form-grid">
   <div class="field"><label>Amount paid (₦)</label><input type="number" inputmode="numeric" min="1" required class="r-amt"></div>
@@ -795,7 +797,7 @@ async function pageAccount(){
   <button class="btn sm">Upload receipt for verification</button> <span class="mut small r-msg" role="status"></span></form>`:''}
   </div>`}).join(''):'<div class="empty">No orders yet. <a href="shop.html">Shop hair</a></div>'}</section>
  <section class="block"><h2>My payments</h2>${pays.length?`<div class="panel-card table-wrap"><table><thead><tr><th>Date</th><th>Amount</th><th>Method</th><th>Status</th></tr></thead><tbody>
- ${pays.map(p=>`<tr><td>${fmtDate(p.created_at)}</td><td>${money(p.amount)}</td><td>${esc(p.method||'transfer')}</td><td><span class="pill ${p.status==='verified'?'':p.status==='rejected'?'bad':'warn'}">${esc(p.status||'pending')}</span></td></tr>`).join('')}
+ ${pays.map(p=>`<tr><td>${fmtDate(p.created_at)}</td><td>${money(p.amount)}</td><td>${esc(p.method||'transfer')}${p.reference?'<br><span class="mut small">'+esc(p.reference)+'</span>':''}</td><td><span class="pill ${p.status==='verified'?'':p.status==='rejected'||p.status==='reversed'?'bad':'warn'}">${esc(p.status||'pending')}</span>${p.status==='reversed'&&p.reversal_reason?'<br><span class="mut small">'+esc(p.reversal_reason)+'</span>':''}</td></tr>`).join('')}
  </tbody></table></div>`:'<p class="mut">No payments recorded yet.</p>'}</section>
  <section class="block"><div class="panel-card"><h3>Your details</h3>
  <div class="form-grid"><div class="field"><label for="pf-n">Full name</label><input id="pf-n" value="${esc((profile&&profile.full_name)||'')}"></div>
@@ -825,7 +827,8 @@ function pageTrack(){
    m.textContent='';
    $('#track-res').innerHTML=`<div class="note"><div class="row"><b>${esc(o.tracking_code||$('#tc').value)}</b><span class="pill">${esc(o.status||'received')}</span></div>
    ${o.total!=null?`<div class="row"><span>Total</span><b>${money(o.total)}</b></div>`:''}
-   ${o.paid!=null?`<div class="row"><span>Paid</span><b>${money(o.paid)}</b></div><div class="row"><span>Balance</span><b>${money(Math.max(0,o.total-o.paid))}</b></div>`:''}
+   ${o.paid!=null?`<div class="row"><span>Paid so far</span><b>${money(o.paid)}</b></div><div class="row"><span>Remaining</span><b>${money(Math.max(0,o.total-o.paid))}</b></div>
+   ${o.total?`<div class="progress" aria-label="${Math.min(100,Math.round(o.paid/o.total*100))}% paid"><i style="width:${Math.min(100,Math.round(o.paid/o.total*100))}%"></i></div><p class="mut small">${Math.min(100,Math.round(o.paid/o.total*100))}% paid${o.paid>=o.total&&!['shipped','delivered','cancelled'].includes(o.status)?' · Fully paid ✓ Ready to release':''}</p>`:''}`:''}
    ${o.created_at?`<p class="mut small">Placed ${fmtDate(o.created_at)}</p>`:''}</div>`;
   }catch(ex){m.textContent='Tracking is not available right now. Please try again shortly or message us on WhatsApp.'}});
 }

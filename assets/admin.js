@@ -50,16 +50,19 @@ function shell(){
  const groups=[['Overview',['dashboard']],['Sell',['products','categories','orders','installments','payments','customers','promos']],['Content',['ml_status','assistant','testimonials','posts','hero_slides','transformations','brands','pages']],['Store',['subscribers','settings']]];
  const label=id=>(SECTIONS.find(x=>x[0]===id)||[])[1]||id;
  const user=SB.user()||{};
- $('#admin-app').innerHTML=`<div class="admin-shell"><aside class="admin-side">
+ $('#admin-app').innerHTML=`<div class="admin-shell"><div class="admin-scrim" id="admin-scrim" hidden></div><aside class="admin-side" id="admin-side">
  <a class="logo admin-logo" href="#" onclick="return false">${logoHTML()}</a><p class="mut small">Admin · owner only</p>
  <nav>${groups.map(g=>`<div class="admin-nav-group"><span>${g[0]}</span>${g[1].map(id=>`<button data-sec="${id}" class="${section===id?'on':''}">${label(id)}</button>`).join('')}</div>`).join('')}</nav>
  <hr style="border-color:var(--line)"><button id="theme">☾ Dark / light</button><button id="out">Sign out</button></aside>
- <div class="admin-content"><header class="admin-topbar"><button class="icon-btn admin-burger" aria-label="Open admin menu" onclick="document.querySelector('.admin-side').classList.toggle('open')">☰</button>
+ <div class="admin-content"><header class="admin-topbar"><button class="icon-btn admin-burger" aria-label="Open admin menu" id="admin-burger">☰</button>
  <label class="admin-search"><span aria-hidden="true">⌕</span><input id="admin-search" placeholder="Search admin sections…" aria-label="Search admin sections"></label>
  <button class="icon-btn" id="admin-bell" aria-label="Notifications">🔔<span class="badge" id="admin-bell-badge" hidden></span></button>
  <span class="admin-profile">${logoMark()}<span><b>Owner</b><small>${esc(user.email||'ML Hairline')}</small></span></span></header>
  <main class="admin-main" id="admin-main"><p class="mut">Loading…</p></main></div></div>`;
- $$('[data-sec]').forEach(b=>b.onclick=()=>{section=b.dataset.sec;shell();render()});
+ const closeDrawer=()=>{const side=$('#admin-side'),sc=$('#admin-scrim');if(side)side.classList.remove('open');if(sc)sc.hidden=true;document.body.classList.remove('admin-drawer-open')};
+ const burger=$('#admin-burger');if(burger)burger.onclick=()=>{const side=$('#admin-side'),sc=$('#admin-scrim');const open=!side.classList.contains('open');side.classList.toggle('open',open);if(sc)sc.hidden=!open;document.body.classList.toggle('admin-drawer-open',open)};
+ const scrim=$('#admin-scrim');if(scrim)scrim.onclick=closeDrawer;
+ $$('[data-sec]').forEach(b=>b.onclick=()=>{section=b.dataset.sec;closeDrawer();shell();render()});
  $('#out').onclick=async()=>{await SB.signOut();boot()};
  $('#theme').onclick=()=>{const d=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=d;localStorage.setItem('ml_theme',d)};
  $('#admin-bell').onclick=()=>{section='payments';shell();render()};
@@ -198,37 +201,128 @@ async function orderDetail(o){
   try{await SB.rpc('record_payment',{p_order:o.id,p_amount:a,p_method:$('#rp-m').value,p_reference:$('#rp-r').value.trim(),p_note:''});
    toast('Payment recorded');render()}catch(e){toast(e.message)}};
 }
-async function viewInstallments(){
- let list=[];try{list=await SB.select('installments','select=*,orders(tracking_code,customer_name,phone,status)&status=neq.paid&order=due_date.asc&limit=200')}catch(e){toast(e.message)}
+function closeSheet(){const el=$('#admin-sheet');if(el)el.remove();document.body.classList.remove('admin-drawer-open')}
+function openSheet(html){
+ closeSheet();document.body.classList.add('admin-drawer-open');
+ const wrap=document.createElement('div');wrap.id='admin-sheet';wrap.className='admin-sheet-wrap';
+ wrap.innerHTML=`<div class="admin-sheet-scrim" data-close-sheet></div><section class="admin-sheet" role="dialog" aria-modal="true">${html}</section>`;
+ document.body.appendChild(wrap);
+ wrap.querySelector('[data-close-sheet]').onclick=closeSheet;
+ const first=wrap.querySelector('input,select,textarea,button');if(first)first.focus();
+ return wrap;
+}
+async function undoPayment(pay){
+ if(!pay)return;
+ const o=pay.orders||{};
+ const wrap=openSheet(`<div class="row"><h2 style="margin:0">Undo payment</h2><button class="btn ghost sm" type="button" data-x>✕</button></div>
+ <p class="mut">This reverses <b>${money(pay.amount)}</b>${o.tracking_code?' on order <b>'+esc(o.tracking_code)+'</b>':''}. The payment stays in the Payments ledger marked <b>reversed</b>, and the buyer paid/remaining balance goes back.</p>
+ <form id="undo-form"><div class="field"><label for="undo-reason">Reason (required)</label>
+ <textarea id="undo-reason" required placeholder="e.g. Confirmed by mistake"></textarea></div>
+ <p class="mut small" id="undo-err" role="alert" style="color:var(--danger)"></p>
+ <button class="btn" style="width:100%">Undo this payment</button></form>`);
+ wrap.querySelector('[data-x]').onclick=closeSheet;
+ wrap.querySelector('#undo-form').addEventListener('submit',async e=>{e.preventDefault();
+  const reason=$('#undo-reason').value.trim();if(!reason){$('#undo-err').textContent='Enter a reason.';return}
+  const btn=e.target.querySelector('button');btn.disabled=true;btn.textContent='Undoing…';
+  try{await SB.rpc('reverse_payment',{p_payment:pay.id,p_reason:reason});closeSheet();toast('Payment reversed — balances updated');render()}
+  catch(ex){$('#undo-err').textContent=ex.message||'Could not undo payment';btn.disabled=false;btn.textContent='Undo this payment'}});
+}
+async function confirmSheet(row,pending){
+ const o=row.orders||{};const due=Math.max(0,(+row.amount)-(+row.paid||0));
+ const remaining=Math.max(0,(+o.total||0)-(+o.paid||0));
  const today=new Date().toISOString().slice(0,10);
- const groups=[['Overdue',list.filter(x=>x.due_date<today)],['Due today',list.filter(x=>x.due_date===today)],['Coming up',list.filter(x=>x.due_date>today)]];
- main().innerHTML=`<h1>Instalments</h1><p class="mut">Unpaid schedule rows across all plans. Remind customers on WhatsApp with one tap.</p>
+ const wrap=openSheet(`<div class="row"><h2 style="margin:0">Confirm payment</h2><button class="btn ghost sm" type="button" data-x>✕</button></div>
+ <p><b>${esc(o.customer_name||'Customer')}</b> <span class="mut">${esc(o.tracking_code||'')}</span><br>
+ <span class="mut small">${row.seq===0?'Deposit':'Payment '+row.seq} · due ${fmtDate(row.due_date)} · ${money(due)} left on this instalment</span></p>
+ <div class="admin-plan-totals"><span>Total<b>${money(o.total||0)}</b></span><span>Paid so far<b>${money(o.paid||0)}</b></span><span>Remaining<b>${money(remaining)}</b></span></div>
+ ${pending?`<div class="note"><b>Receipt uploaded:</b> ${money(pending.amount)}${pending.reference?' · '+esc(pending.reference):''}
+ ${pending.proof_path?' <button class="btn ghost sm" type="button" id="cf-proof">View receipt</button>':''}<br><span class="mut small">Confirming will verify this uploaded receipt.</span></div>`:''}
+ <form id="confirm-form">
+ <div class="form-grid">
+ <div class="field"><label for="cf-amt">Actual amount paid (₦)</label><input id="cf-amt" type="number" inputmode="numeric" min="1" max="${remaining||due}" step="any" required value="${pending?esc(pending.amount):due}"></div>
+ <div class="field"><label for="cf-date">Date paid</label><input id="cf-date" type="date" required value="${today}"></div>
+ <div class="field"><label for="cf-method">Method</label><select id="cf-method">
+ ${['transfer','cash','pos'].map(m=>`<option value="${m}" ${pending&&pending.method===m?'selected':''}>${m==='transfer'?'Bank transfer':m.toUpperCase()}</option>`).join('')}</select></div>
+ <div class="field"><label for="cf-ref">Reference</label><input id="cf-ref" value="${esc(pending?pending.reference||'':'')}" placeholder="Transfer reference / sender name"></div>
+ </div>
+ <div class="field"><label for="cf-note">Note</label><textarea id="cf-note" placeholder="Optional note for the ledger"></textarea></div>
+ <p class="mut small">Part-payment is fine — enter what the buyer actually paid. The buyer will see the new paid so far and remaining balance.</p>
+ <p class="mut small" id="cf-err" role="alert" style="color:var(--danger)"></p>
+ <button class="btn" style="width:100%">Confirm payment</button></form>`);
+ wrap.querySelector('[data-x]').onclick=closeSheet;
+ const proofBtn=wrap.querySelector('#cf-proof');
+ if(proofBtn)proofBtn.onclick=async()=>{const u=await proofLink(pending.proof_path);if(u)window.open(u,'_blank');else toast('Could not open receipt')};
+ wrap.querySelector('#confirm-form').addEventListener('submit',async e=>{e.preventDefault();
+  const amt=+$('#cf-amt').value;
+  if(!(amt>0)){$('#cf-err').textContent='Enter the amount paid.';return}
+  if(remaining>0&&amt>remaining){$('#cf-err').textContent='Amount is more than the remaining balance ('+money(remaining)+').';return}
+  const btn=e.target.querySelector('button.btn');btn.disabled=true;btn.textContent='Confirming…';
+  try{
+   if(pending){await SB.rpc('confirm_payment',{p_payment:pending.id,p_amount:amt})}
+   else{const note=[$('#cf-note').value.trim(),'Paid date: '+$('#cf-date').value].filter(Boolean).join(' · ');
+    await SB.rpc('record_payment',{p_order:row.order_id,p_amount:amt,p_method:$('#cf-method').value,p_reference:$('#cf-ref').value.trim(),p_note:note})}
+   closeSheet();toast('Payment confirmed — buyer balance updated');render();
+  }catch(ex){$('#cf-err').textContent=ex.message||'Could not confirm payment';btn.disabled=false;btn.textContent='Confirm payment'}});
+}
+async function viewInstallments(){
+ let list=[],pays=[];
+ try{[list,pays]=await Promise.all([
+  SB.select('installments','select=*,orders(tracking_code,customer_name,phone,status,total,paid)&order=due_date.asc&limit=500'),
+  SB.select('payments','select=*,orders(tracking_code,customer_name)&order=created_at.desc&limit=200')])}catch(e){toast(e.message)}
+ const today=new Date().toISOString().slice(0,10);
+ const unpaid=list.filter(x=>x.status!=='paid');
+ const groups=[['Overdue',unpaid.filter(x=>x.due_date<today)],['Due today',unpaid.filter(x=>x.due_date===today)],['Coming up',unpaid.filter(x=>x.due_date>today)]];
+ const plans={};list.forEach(x=>{if(!plans[x.order_id])plans[x.order_id]={order:x.orders||{},rows:[]};plans[x.order_id].rows.push(x)});
+ const latestVerified={};pays.filter(p=>p.status==='verified').forEach(p=>{if(!latestVerified[p.order_id])latestVerified[p.order_id]=p});
+ const pendingByOrder={};pays.filter(p=>p.status==='pending').forEach(p=>{if(!pendingByOrder[p.order_id])pendingByOrder[p.order_id]=p});
+ const planCards=Object.entries(plans).map(([oid,plan])=>{
+  const o=plan.order,total=+o.total||0,paid=+o.paid||0,remaining=Math.max(0,total-paid);
+  const pct=total?Math.min(100,Math.round(paid/total*100)):0;
+  const next=plan.rows.filter(x=>x.status!=='paid').sort((a,b)=>a.due_date<b.due_date?-1:1)[0];
+  const ready=total>0&&remaining===0&&!['shipped','delivered','cancelled'].includes(o.status);
+  const last=latestVerified[oid];
+  return `<div class="panel-card admin-plan-card"><div class="row"><span><b>${esc(o.customer_name||'Customer')}</b> <span class="mut">${esc(o.tracking_code||'')}</span></span>
+  <span class="pill ${ready?'':'warn'}">${ready?'Ready to release':esc(o.status||'in progress')}</span></div>
+  <div class="admin-plan-totals"><span>Total<b>${money(total)}</b></span><span>Paid so far<b>${money(paid)}</b></span><span>Remaining<b>${money(remaining)}</b></span></div>
+  <div class="progress" aria-label="${pct}% paid"><i style="width:${pct}%"></i></div>
+  <p class="mut small" style="margin:6px 0">${pct}% paid · ${next?'Next due: '+money(Math.max(0,(+next.amount)-(+next.paid||0)))+' on '+fmtDate(next.due_date):'No payment due'}</p>
+  ${last?`<button class="btn ghost sm" data-undo="${esc(last.id)}">Undo last payment (${money(last.amount)})</button>`:''}</div>`}).join('');
+ main().innerHTML=`<h1>Instalments</h1><p class="mut">Confirm what a buyer has paid — part-payments included — and their paid so far / remaining balance updates immediately. Remind on WhatsApp with one tap.</p>
+ ${planCards?`<section class="block" style="padding:10px 0"><h2>Plans (${Object.keys(plans).length})</h2><div class="admin-plan-grid">${planCards}</div></section>`:''}
  ${groups.map(g=>`<section class="block" style="padding:18px 0"><h2>${g[0]} (${g[1].length})</h2>
  <div class="panel-card">${g[1].map(x=>{const o=x.orders||{};const phone=String(o.phone||'').replace(/\D/g,'').replace(/^0/,'234');
-  const bal=(+x.amount)-(+x.paid||0);
+  const bal=Math.max(0,(+x.amount)-(+x.paid||0));
   const text=`Hello ${o.customer_name||''}, a friendly reminder from ML Hairline: your ${x.seq===0?'deposit':'payment '+x.seq} of ${money(bal)} for order ${o.tracking_code||''} is due on ${fmtDate(x.due_date)}. Please pay and upload your receipt in your account. Thank you!`;
-  return `<div class="row" style="border-bottom:1px solid var(--line);padding:12px 0"><span><b>${esc(o.customer_name||'')}</b> <span class="mut">${esc(o.tracking_code||'')}</span><br>
-  <span class="mut small">${x.seq===0?'Deposit':'Payment '+x.seq} · due ${fmtDate(x.due_date)}</span></span>
-  <span><b>${money(bal)}</b> <a class="btn wa sm" target="_blank" rel="noopener" href="https://wa.me/${phone}?text=${encodeURIComponent(text)}">Remind</a></span></div>`}).join('')||'<p class="mut">None.</p>'}</div></section>`).join('')}`;
+  return `<div class="admin-inst-row"><span><b>${esc(o.customer_name||'')}</b> <span class="mut">${esc(o.tracking_code||'')}</span><br>
+  <span class="mut small">${x.seq===0?'Deposit':'Payment '+x.seq} · due ${fmtDate(x.due_date)}${+x.paid>0?' · part-paid '+money(x.paid)+' of '+money(x.amount):''}</span></span>
+  <span class="admin-inst-actions"><b>${money(bal)}</b>
+  <button class="btn sm" data-confirm-inst="${esc(x.id)}">Confirm payment</button>
+  <a class="btn wa sm" target="_blank" rel="noopener" href="https://wa.me/${phone}?text=${encodeURIComponent(text)}">Remind</a></span></div>`}).join('')||'<p class="mut">None.</p>'}</div></section>`).join('')}`;
+ $$('[data-confirm-inst]').forEach(b=>b.onclick=()=>{const row=list.find(x=>String(x.id)===b.dataset.confirmInst);if(row)confirmSheet(row,pendingByOrder[row.order_id])});
+ $$('[data-undo]').forEach(b=>b.onclick=()=>undoPayment(pays.find(p=>String(p.id)===b.dataset.undo)));
 }
 async function proofLink(path){
  try{const r=await SB.req('/storage/v1/object/sign/payment-proofs/'+path,{method:'POST',body:JSON.stringify({expiresIn:3600})});
   return CFG_URL()+'/storage/v1'+(r.signedURL||r.signedUrl||'')}catch(e){return null}
 }
 async function viewPayments(){
- const list=await rows('payments','select=*,orders(tracking_code,customer_name,phone,total,paid)&order=created_at.desc&limit=100');
- main().innerHTML=`<h1>Payments</h1><p class="mut">Verify receipts here. Confirming applies the money to the customer's plan.</p>
+ const list=await rows('payments','select=*,orders(tracking_code,customer_name,phone,total,paid)&order=created_at.desc&limit=200');
+ main().innerHTML=`<h1>Payments</h1><p class="mut">Payments ledger. Verify receipts here — confirming applies the money to the customer's plan and updates their paid / remaining balance. Reversed payments stay visible with their reason.</p>
  <div class="panel-card table-wrap"><table><thead><tr><th>Date</th><th>Customer / order</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>
- ${list.map(p=>`<tr><td>${fmtDate(p.created_at)}</td><td><b>${esc((p.orders||{}).customer_name||'')}</b><br><span class="mut small">${esc((p.orders||{}).tracking_code||'')} · ${esc(p.reference||'')}</span></td>
- <td><b>${money(p.amount)}</b></td><td><span class="pill ${p.status==='verified'?'':p.status==='rejected'?'bad':'warn'}">${esc(p.status||'pending')}</span></td>
+ ${list.map(p=>`<tr><td>${fmtDate(p.created_at)}</td><td><b>${esc((p.orders||{}).customer_name||'')}</b><br><span class="mut small">${esc((p.orders||{}).tracking_code||'')} · ${esc(p.method||'')} ${esc(p.reference||'')}</span>
+ ${p.note?`<br><span class="mut small">${esc(p.note)}</span>`:''}
+ ${p.status==='reversed'&&p.reversal_reason?`<br><span class="mut small">Reversed: ${esc(p.reversal_reason)}</span>`:''}</td>
+ <td><b>${money(p.amount)}</b></td><td><span class="pill ${p.status==='verified'?'':p.status==='rejected'||p.status==='reversed'?'bad':'warn'}">${esc(p.status||'pending')}</span></td>
  <td style="white-space:nowrap">${p.proof_path?`<button class="btn ghost sm" data-proof="${esc(p.proof_path)}">Receipt</button>`:''}
- ${p.status==='pending'?`<button class="btn sm" data-confirm="${esc(p.id)}" data-amt="${esc(p.amount)}">Confirm</button> <button class="btn ghost sm" data-reject="${esc(p.id)}">Reject</button>`:''}</td></tr>`).join('')||'<tr><td colspan="5" class="mut">No payments yet.</td></tr>'}
+ ${p.status==='pending'?`<button class="btn sm" data-confirm="${esc(p.id)}" data-amt="${esc(p.amount)}">Confirm</button> <button class="btn ghost sm" data-reject="${esc(p.id)}">Reject</button>`:''}
+ ${p.status==='verified'?`<button class="btn ghost sm" data-undo-pay="${esc(p.id)}">Undo</button>`:''}</td></tr>`).join('')||'<tr><td colspan="5" class="mut">No payments yet.</td></tr>'}
  </tbody></table></div>`;
  $$('[data-proof]').forEach(b=>b.onclick=async()=>{const u=await proofLink(b.dataset.proof);if(u)window.open(u,'_blank');else toast('Could not open receipt')});
  $$('[data-confirm]').forEach(b=>b.onclick=async()=>{const a=prompt('Amount received (₦)',b.dataset.amt);if(a===null)return;
   try{await SB.rpc('confirm_payment',{p_payment:b.dataset.confirm,p_amount:+a});toast('Payment confirmed');render()}catch(e){toast(e.message)}});
  $$('[data-reject]').forEach(b=>b.onclick=async()=>{const n=prompt('Reason (customer will see this)','');if(n===null)return;
   try{await SB.rpc('reject_payment',{p_payment:b.dataset.reject,p_note:n});toast('Payment rejected');render()}catch(e){toast(e.message)}});
+ $$('[data-undo-pay]').forEach(b=>b.onclick=()=>undoPayment(list.find(p=>String(p.id)===b.dataset.undoPay)));
 }
 async function viewCustomers(){
  const list=await rows('profiles','select=*&order=created_at.desc&limit=200');

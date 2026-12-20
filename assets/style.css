@@ -773,3 +773,41 @@ input[aria-invalid=true]{border-color:var(--danger)!important;outline:2px solid 
  .admin-main{padding:20px 14px 90px}
 }
 @media(prefers-reduced-motion:reduce){.assist-panel,.admin-side{animation:none!important;transition:none!important}}
+
+/* confirm payment + mobile admin drawer (v9) */
+.admin-plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:16px}
+.admin-plan-card .progress{margin-top:12px}
+.admin-plan-totals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.admin-plan-totals span{border:1px solid var(--line);border-radius:14px;padding:10px 12px;color:var(--muted);font-size:.82rem}
+.admin-plan-totals b{display:block;color:var(--text);font-size:1.02rem;margin-top:3px;white-space:nowrap}
+.admin-inst-row{display:flex;justify-content:space-between;align-items:center;gap:14px;border-bottom:1px solid var(--line);padding:14px 0;flex-wrap:wrap}
+.admin-inst-row:last-child{border-bottom:0}
+.admin-inst-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.admin-sheet-wrap{position:fixed;inset:0;z-index:120}
+.admin-sheet-scrim{position:absolute;inset:0;background:rgba(20,16,10,.48);backdrop-filter:blur(2px)}
+.admin-sheet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 24px));max-height:min(92dvh,860px);overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:24px;box-shadow:0 24px 70px rgba(0,0,0,.28);padding:22px}
+.admin-scrim{position:fixed;inset:0;z-index:85;background:rgba(20,16,10,.45)}
+body.admin-drawer-open{overflow:hidden}
+@media(max-width:1100px){
+ .admin-shell{grid-template-columns:minmax(0,1fr)}
+ .admin-content{width:100%;min-width:0}
+ .admin-side{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);height:100dvh;z-index:90;transform:translateX(-105%);transition:transform .28s ease;box-shadow:var(--shadow)}
+ .admin-side.open{transform:none}
+ .admin-burger{display:inline-flex}
+ .admin-dash-grid{grid-template-columns:1fr}
+ .admin-profile small{display:none}
+ .admin-topbar{padding:10px 14px}
+ .admin-main{padding:20px 14px 90px}
+}
+@media(max-width:640px){
+ .admin-sheet{left:0;right:0;top:auto;bottom:0;transform:none;width:100vw;max-height:92dvh;border-radius:24px 24px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+ .admin-plan-totals{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .admin-plan-totals span{padding:8px}
+ .admin-plan-totals b{font-size:.92rem}
+ .admin-inst-row{align-items:flex-start}
+ .admin-inst-actions{width:100%}
+ .admin-inst-actions .btn{flex:1;justify-content:center}
+ .admin-profile b{display:none}
+ .admin-search{max-width:none}
+}
+@media(prefers-reduced-motion:reduce){.admin-side{transition:none!important}}
