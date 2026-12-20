@@ -56,3 +56,10 @@ GitHub shows at your domain registrar.
       photos/video (lace macro, ends, inside cap, movement clip) in Admin → Products.
 - [ ] Approve trusted customers for instalments in Admin → Customers.
 - [ ] Custom domain + business email when ready; add analytics/Search Console.
+
+## v8 (2026-12-20, owner-approved)
+- Compact ML monogram logo in header/footer/admin/favicon/preloader.
+- Standard checkout: steps, delivery/payment cards, promo, sticky mobile order bar and collapsible summary; real instalment/currency logic preserved.
+- World-class admin: grouped sidebar, topbar search/notifications/profile, real KPI/chart/recent-orders dashboard (computed from Supabase, no example numbers).
+- Display: Fresh Leaf #1E7A4C stays; ivory light, warm brown-black dark, soft rounded cards, floating pill nav, red discount.
+- ML Assistant customer centre: small round logo button, smart FAQ/recommendations from real products, WhatsApp handoff; settings in Admin → ML Assistant (`settings.content.ml_assistant`, no SQL). Phase 2 true AI needs a secure backend — never put an AI key in frontend code.

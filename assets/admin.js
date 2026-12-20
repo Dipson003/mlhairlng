@@ -1,9 +1,9 @@
 'use strict';
 (()=>{
-const {SB,esc,money,toast,waLink,fmtDate:FD}=window.ML;const fmtDate=window.ML.fmtDate||(d=>new Date(d).toLocaleDateString('en-NG',{day:'numeric',month:'short',year:'numeric'}));
+const {SB,esc,money,toast,waLink,logoHTML,logoMark}=window.ML;const fmtDate=window.ML.fmtDate||(d=>new Date(d).toLocaleDateString('en-NG',{day:'numeric',month:'short',year:'numeric'}));
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let section='dashboard',cache={};
-const SECTIONS=[['dashboard','Dashboard'],['products','Products'],['categories','Categories'],['orders','Orders'],['installments','Instalments'],['payments','Payments'],['customers','Customers'],['promos','Promos'],['testimonials','Reviews'],['posts','Hair Journal'],['hero_slides','Hero slides'],['ml_status','ML Status'],['transformations','Transformations'],['brands','Brands'],['subscribers','Subscribers'],['pages','Policies / Pages'],['settings','Settings']];
+const SECTIONS=[['dashboard','Dashboard'],['products','Products'],['categories','Categories'],['orders','Orders'],['installments','Instalments'],['payments','Payments'],['customers','Customers'],['promos','Promos'],['testimonials','Reviews'],['posts','Hair Journal'],['hero_slides','Hero slides'],['ml_status','ML Status'],['assistant','ML Assistant'],['transformations','Transformations'],['brands','Brands'],['subscribers','Subscribers'],['pages','Policies / Pages'],['settings','Settings']];
 const FIELDS={
  products:[['name','Name','text'],['category','Category','text'],['price','Price (₦)','number'],['sale_price','Sale price (₦, 0 = none)','number'],['description','Short description','textarea'],['long_description','Long description','textarea'],['image_url','Main image URL','image'],['tag','Tag','text'],['brand','Brand','text'],['sections','Sections (trending,new,best,featured)','text'],['in_stock','In stock','checkbox']],
  categories:[['name','Name','text'],['description','Description','textarea'],['image_url','Image URL','image']],
@@ -38,7 +38,7 @@ async function boot(){
 }
 function loginView(){
  $('#admin-app').innerHTML=`<div class="wrap" style="padding:60px 20px;max-width:480px">
- <div class="eyebrow">ML Hairline</div><h1>Admin login</h1><p class="mut">Owner only. This page is not linked from the customer store.</p>
+ <div class="admin-login-logo">${logoHTML()}</div><div class="eyebrow">Owner only</div><h1>Admin login</h1><p class="mut">Owner only. This page is not linked from the customer store.</p>
  <form id="login" class="panel-card"><div class="field"><label for="e">Email</label><input id="e" type="email" autocomplete="email" required></div>
  <div class="field"><label for="p">Password</label><input id="p" type="password" autocomplete="current-password" required></div>
  <p id="err" role="alert" style="color:var(--danger)"></p><button class="btn" style="width:100%">Log in to admin</button></form></div>`;
@@ -47,38 +47,68 @@ function loginView(){
   try{await SB.signIn($('#e').value.trim(),$('#p').value);await boot()}catch(ex){$('#err').textContent=ex.message;btn.disabled=false;btn.textContent='Log in to admin'}});
 }
 function shell(){
+ const groups=[['Overview',['dashboard']],['Sell',['products','categories','orders','installments','payments','customers','promos']],['Content',['ml_status','assistant','testimonials','posts','hero_slides','transformations','brands','pages']],['Store',['subscribers','settings']]];
+ const label=id=>(SECTIONS.find(x=>x[0]===id)||[])[1]||id;
+ const user=SB.user()||{};
  $('#admin-app').innerHTML=`<div class="admin-shell"><aside class="admin-side">
- <a class="logo" href="#" onclick="return false">ML <em>Hairline</em></a><p class="mut small">Admin · owner only</p>
- <nav>${SECTIONS.map(s=>`<button data-sec="${s[0]}" class="${section===s[0]?'on':''}">${s[1]}</button>`).join('')}</nav>
+ <a class="logo admin-logo" href="#" onclick="return false">${logoHTML()}</a><p class="mut small">Admin · owner only</p>
+ <nav>${groups.map(g=>`<div class="admin-nav-group"><span>${g[0]}</span>${g[1].map(id=>`<button data-sec="${id}" class="${section===id?'on':''}">${label(id)}</button>`).join('')}</div>`).join('')}</nav>
  <hr style="border-color:var(--line)"><button id="theme">☾ Dark / light</button><button id="out">Sign out</button></aside>
- <main class="admin-main" id="admin-main"><p class="mut">Loading…</p></main></div>`;
+ <div class="admin-content"><header class="admin-topbar"><button class="icon-btn admin-burger" aria-label="Open admin menu" onclick="document.querySelector('.admin-side').classList.toggle('open')">☰</button>
+ <label class="admin-search"><span aria-hidden="true">⌕</span><input id="admin-search" placeholder="Search admin sections…" aria-label="Search admin sections"></label>
+ <button class="icon-btn" id="admin-bell" aria-label="Notifications">🔔<span class="badge" id="admin-bell-badge" hidden></span></button>
+ <span class="admin-profile">${logoMark()}<span><b>Owner</b><small>${esc(user.email||'ML Hairline')}</small></span></span></header>
+ <main class="admin-main" id="admin-main"><p class="mut">Loading…</p></main></div></div>`;
  $$('[data-sec]').forEach(b=>b.onclick=()=>{section=b.dataset.sec;shell();render()});
  $('#out').onclick=async()=>{await SB.signOut();boot()};
  $('#theme').onclick=()=>{const d=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=d;localStorage.setItem('ml_theme',d)};
+ $('#admin-bell').onclick=()=>{section='payments';shell();render()};
+ const inp=$('#admin-search');inp.addEventListener('input',()=>{const q=inp.value.toLowerCase();
+  $$('[data-sec]').forEach(b=>{b.style.display=b.textContent.toLowerCase().includes(q)?'':'none'});
+  $$('.admin-nav-group').forEach(g=>{g.style.display=[...g.querySelectorAll('[data-sec]')].some(b=>b.style.display!=='none')?'':'none'})});
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter'){const first=$$('[data-sec]').find(b=>b.style.display!=='none');if(first)first.click()}});
 }
 const main=()=>$('#admin-main');
 async function rows(table,q){try{const d=await SB.select(table,q||'select=*&order=created_at.desc');cache[table]=d||[];return cache[table]}catch(e){main().innerHTML=`<div class="note">Could not load ${esc(table)}: ${esc(e.message)}</div>`;return[]}}
 async function render(){
- ({dashboard:viewDashboard,orders:viewOrders,installments:viewInstallments,payments:viewPayments,customers:viewCustomers,subscribers:viewSubscribers,settings:viewSettings,ml_status:viewStatuses}[section]||(()=>viewCrud(section)))();
+ ({dashboard:viewDashboard,orders:viewOrders,installments:viewInstallments,payments:viewPayments,customers:viewCustomers,subscribers:viewSubscribers,settings:viewSettings,ml_status:viewStatuses,assistant:viewAssistant}[section]||(()=>viewCrud(section)))();
 }
 async function viewDashboard(){
  let stats={};try{stats=await SB.rpc('admin_stats')||{}}catch(e){}
- const [orders,pays,insts]=await Promise.all([rows('orders'),rows('payments','select=*&status=eq.pending&order=created_at.desc'),rows('installments','select=*&status=neq.paid&order=due_date.asc')]);
- const today=new Date().toISOString().slice(0,10);
- const overdue=insts.filter(x=>x.due_date<today);
+ const [orders,pays,insts,products]=await Promise.all([rows('orders'),rows('payments','select=*&status=eq.pending&order=created_at.desc'),rows('installments','select=*&status=neq.paid&order=due_date.asc'),rows('products')]);
+ let statuses=[];try{const r=await SB.select('settings','select=*&id=eq.1');statuses=((r[0]||{}).content||{}).ml_statuses||[]}catch(e){}
+ const today=new Date();const todayStr=today.toISOString().slice(0,10);
+ const overdue=insts.filter(x=>x.due_date<todayStr);
+ const dueSoon=insts.filter(x=>x.due_date>=todayStr);
  const revenue=orders.filter(o=>o.status!=='cancelled').reduce((a,o)=>a+(+o.paid||0),0);
- main().innerHTML=`<h1>Dashboard</h1><p class="mut">What needs your attention today.</p>
- <div class="stat-grid">
- <div class="stat"><span class="mut">Orders</span><b>${stats.orders??orders.length}</b></div>
- <div class="stat"><span class="mut">Payments to verify</span><b>${stats.to_verify??pays.length}</b></div>
- <div class="stat"><span class="mut">Overdue instalments</span><b>${stats.overdue??overdue.length}</b></div>
- <div class="stat"><span class="mut">Collected (paid)</span><b>${money(revenue)}</b></div></div>
- <div class="grid c2"><div class="panel-card"><h3>Latest orders</h3>${orders.slice(0,6).map(o=>`<div class="row"><span><b>${esc(o.tracking_code||'')}</b> ${esc(o.customer_name||'')}</span><span>${money(o.total)} · <span class="pill">${esc(o.status||'')}</span></span></div>`).join('')||'<p class="mut">No orders yet.</p>'}
- <p><button class="btn sm" onclick="MLAdmin.go('orders')">Open orders</button></p></div>
+ const outstanding=orders.filter(o=>o.status!=='cancelled').reduce((a,o)=>a+Math.max(0,(+o.total||0)-(+o.paid||0)),0);
+ const lowStock=products.filter(p=>p.in_stock===false);
+ const days=Array.from({length:7},(_,i)=>{const d=new Date(today);d.setDate(d.getDate()-(6-i));const key=d.toISOString().slice(0,10);
+  const dayOrders=orders.filter(o=>String(o.created_at||'').slice(0,10)===key);
+  return {label:d.toLocaleDateString('en-NG',{weekday:'short'}),orders:dayOrders.length,value:dayOrders.reduce((a,o)=>a+(+o.paid||0),0)}});
+ const maxV=Math.max(1,...days.map(d=>d.value));
+ const bell=$('#admin-bell-badge');if(bell){const n=pays.length+overdue.length;bell.hidden=!n;bell.textContent=n}
+ main().innerHTML=`<div class="admin-page-head"><div><div class="eyebrow">ML Hairline admin</div><h1>Dashboard</h1><p class="mut">Real store numbers from Supabase — what needs your attention today.</p></div>
+ <span class="admin-date">${today.toLocaleDateString('en-NG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</span></div>
+ <div class="stat-grid admin-kpis">
+ <div class="stat"><span class="mut">Orders</span><b>${stats.orders??orders.length}</b><small>${orders.filter(o=>String(o.created_at||'').slice(0,10)===todayStr).length} today</small></div>
+ <div class="stat"><span class="mut">Collected (paid)</span><b>${money(revenue)}</b><small>${money(outstanding)} outstanding</small></div>
+ <div class="stat"><span class="mut">Payments to verify</span><b>${stats.to_verify??pays.length}</b><small>Receipts waiting</small></div>
+ <div class="stat"><span class="mut">Overdue instalments</span><b>${stats.overdue??overdue.length}</b><small>${dueSoon.length} upcoming</small></div></div>
+ <div class="admin-dash-grid">
+ <div class="panel-card admin-chart-card"><div class="row"><h3>Collected — last 7 days</h3><span class="pill">${money(days.reduce((a,d)=>a+d.value,0))}</span></div>
+ ${days.some(d=>d.value>0)?`<div class="admin-chart" role="img" aria-label="Bar chart of collected payments for the last seven days">${days.map(d=>`<div class="admin-bar-wrap"><span class="admin-bar-val">${d.value?money(d.value):''}</span><i class="admin-bar" style="height:${Math.max(4,d.value/maxV*100)}%"></i><small>${d.label}</small><small class="mut">${d.orders} order${d.orders===1?'':'s'}</small></div>`).join('')}</div>`:'<p class="mut">No collected payments recorded in the last 7 days yet. The chart will fill from real orders.</p>'}</div>
  <div class="panel-card"><h3>Needs action</h3>
  <div class="row"><span>Receipts waiting</span><b>${pays.length}</b></div>
  <div class="row"><span>Overdue instalments</span><b>${overdue.length}</b></div>
- <p><button class="btn sm" onclick="MLAdmin.go('payments')">Verify payments</button> <button class="btn ghost sm" onclick="MLAdmin.go('installments')">Instalments</button></p></div></div>`;
+ <div class="row"><span>Out of stock products</span><b>${lowStock.length}</b></div>
+ <div class="row"><span>ML Status updates</span><b>${Array.isArray(statuses)?statuses.filter(x=>x.active!==false).length:0} active</b></div>
+ <p><button class="btn sm" onclick="MLAdmin.go('payments')">Verify payments</button> <button class="btn ghost sm" onclick="MLAdmin.go('installments')">Instalments</button></p>
+ <p><button class="btn ghost sm" onclick="MLAdmin.go('ml_status')">Update ML Status</button> <button class="btn ghost sm" onclick="MLAdmin.go('assistant')">ML Assistant</button></p></div></div>
+ <div class="panel-card table-wrap" style="margin-top:20px"><div class="row"><h3>Recent orders</h3><button class="btn ghost sm" onclick="MLAdmin.go('orders')">Open orders</button></div>
+ <table><thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Total / paid</th><th>Status</th></tr></thead><tbody>
+ ${orders.slice(0,8).map(o=>`<tr><td><b>${esc(o.tracking_code||'—')}</b></td><td>${esc(o.customer_name||'')}</td><td>${o.created_at?fmtDate(o.created_at):''}</td><td>${money(o.total)}<br><span class="mut small">paid ${money(o.paid||0)}</span></td><td><span class="pill">${esc(o.status||'received')}</span></td></tr>`).join('')||'<tr><td colspan="5" class="mut">No orders yet.</td></tr>'}
+ </tbody></table></div>`;
 }
 window.MLAdmin={go:s=>{section=s;shell();render()}};
 async function viewCrud(table){
@@ -299,6 +329,31 @@ async function viewStatuses(){
  };
  draw();
 }
+
+/* ---------- ML Assistant settings (settings.content.ml_assistant, no SQL) ---------- */
+async function viewAssistant(){
+ main().innerHTML='<h1>ML Assistant</h1><p class="mut">Loading assistant settings…</p>';
+ let row={};try{const r=await SB.select('settings','select=*&id=eq.1');row=r[0]||{}}catch(e){main().innerHTML=`<div class="note">Could not load settings: ${esc(e.message)}</div>`;return}
+ const a=((row.content||{}).ml_assistant)||{};
+ const faqs=Array.isArray(a.faqs)?a.faqs:[];
+ main().innerHTML=`<h1>ML Assistant</h1><p class="mut" style="max-width:780px">Customer centre on the store: answers prices, delivery, Pay Small Small and tracking from real store data, recommends units by budget, and hands over to WhatsApp. Add your own FAQ answers below — if a customer question contains your keyword, the assistant uses your answer.</p>
+ <form id="assist-settings" class="panel-card" style="max-width:860px">
+ <div class="field"><label>Assistant on</label><input id="a-on" type="checkbox" ${a.on!==false?'checked':''} style="width:22px;height:22px"></div>
+ <div class="field"><label>Greeting</label><textarea id="a-greeting">${esc(a.greeting||'Hello, welcome to ML Hairline. I can recommend a unit, explain Pay Small Small, delivery and prices — or connect you to our team on WhatsApp.')}</textarea></div>
+ <h3>Your FAQ answers</h3><p class="mut small">One per line: keyword = answer. Example: <b>glueless = Yes, our HD lace units can be worn glueless.</b></p>
+ <div class="field"><textarea id="a-faqs" style="min-height:160px" placeholder="keyword = answer">${esc(faqs.map(f=>f.q+' = '+f.a).join('\n'))}</textarea></div>
+ <div class="note"><b>Phase 2 (later):</b> a true AI model through a secure backend (Supabase Edge Function + AI API key kept server-side), trained only on ML Hairline knowledge, with WhatsApp handoff. Never put an AI key in the website code.</div>
+ <p id="a-msg" role="status"></p><button class="btn">Save assistant settings</button></form>`;
+ $('#assist-settings').addEventListener('submit',async e=>{e.preventDefault();
+  const list=$('#a-faqs').value.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>{const i=x.indexOf('=');return i>0?{q:x.slice(0,i).trim().toLowerCase(),a:x.slice(i+1).trim()}:null}).filter(x=>x&&x.q&&x.a);
+  const btn=e.target.querySelector('button');btn.disabled=true;
+  try{const fresh=await SB.select('settings','select=*&id=eq.1');const fc=(fresh[0]||{}).content||{};
+   await SB.update('settings','id=eq.1',{content:Object.assign({},fc,{ml_assistant:{on:$('#a-on').checked,greeting:$('#a-greeting').value.trim(),faqs:list}})});
+   $('#a-msg').style.color='var(--green2)';$('#a-msg').textContent='Assistant settings saved — live on the store.';toast('ML Assistant saved');
+  }catch(ex){$('#a-msg').style.color='var(--danger)';$('#a-msg').textContent='Could not save: '+ex.message}
+  btn.disabled=false});
+}
+
 async function viewSettings(){
  let s={};try{const r=await SB.select('settings','select=*&id=eq.1');s=r[0]||{}}catch(e){toast(e.message)}
  const c=s.content||{},bank=c.bank||{},inst=c.inst||{},fees=(c.delivery||{}).fees||{},popup=s.popup||{};
