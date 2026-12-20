@@ -46,13 +46,13 @@ const origChrome=renderChrome;
 renderChrome=function(){origChrome();if(document.body.dataset.page==='admin')return;
  document.title=document.title.replace(/ML Hairline/g,'ML Marketplace');
  $$('.ml-word').forEach(el=>{el.innerHTML='ML MARKETPLACE<em>.</em>'});
- const mid=$('.top-mid');if(mid&&/Quality wigs|Affordable luxury/.test(mid.textContent))mid.textContent='Everybody can sell · Verified sellers · Escrow available';
- const left=$('.wm-left');if(left)left.innerHTML='<a href="shop.html">Shop</a><a href="sell.html">Sell on ML</a><a href="seller.html">Seller Centre</a>';
+ const mid=$('.top-mid');if(mid&&/Quality wigs|Affordable luxury/.test(mid.textContent))mid.textContent='Shop verified brands · Escrow available · Track your order';
+ const left=$('.wm-left');if(left)left.innerHTML='<a href="shop.html">Shop</a><a href="collections.html">Collections</a><a href="track-order.html">Track order</a>';
  const mega=$('#browse-menu');if(mega){const col=mega.querySelector('.mega-col');if(col)col.innerHTML='<h4>All categories</h4>'+MCATS.map(c=>`<a href="shop.html?mcat=${encodeURIComponent(c[0])}">${c[1]} ${esc(c[0])}</a>`).join('')}
  const foot=$('#site-foot');if(foot&&!foot.dataset.mkt){foot.dataset.mkt='1';
-  foot.querySelectorAll('a').forEach(a=>{if(a.textContent.trim()==='Collections')a.outerHTML='<a href="sell.html">Sell on ML Marketplace</a>'});
-  const blurb=foot.querySelector('p');if(blurb&&/wig|hair/i.test(blurb.textContent))blurb.textContent='ML Marketplace — everybody can sell. Verified brands and companies, escrow or direct payment, seller or ML delivery. ML Hairline is our official beauty store.'}
- const nav=$('#mainnav');if(nav&&!nav.dataset.mkt){nav.dataset.mkt='1';nav.insertAdjacentHTML('beforeend','<a href="sell.html">Sell on ML</a><a href="seller.html">Seller Centre</a>')}
+  
+  const blurb=foot.querySelector('p');if(blurb&&/wig|hair/i.test(blurb.textContent))blurb.textContent='ML Marketplace — shop verified brands and companies, with escrow or direct payment and seller or ML delivery. ML Hairline is our official beauty store.'}
+ const nav=$('#mainnav');if(nav&&!nav.dataset.mkt){nav.dataset.mkt='1';nav.insertAdjacentHTML('beforeend','<a href="account.html">My account</a>')}
  const bottom=$('.bottom-nav, .mobile-nav, nav.bottom');if(bottom&&!bottom.dataset.mkt){bottom.dataset.mkt='1'}
 };
 
@@ -65,13 +65,13 @@ pageHome=function(){
  const byPopular=[...prods].sort((a,b)=>sold(b)-sold(a)||(+b.rating||0)-(+a.rating||0)||views(b)-views(a));
  const inCat=c=>prods.filter(p=>mcatOf(p)===c||(c==='Phones & Electronics'&&['Electronics','Phones & Tablets','Computing'].includes(mcatOf(p)))||(c==='Home'&&['Home & Kitchen','Appliances'].includes(mcatOf(p)))||(c==='Clothes'&&mcatOf(p)==='Fashion'));
  const section=(title,sub,list,href)=>`<section class="block mkt-home-sec"><div class="sec-head"><div><div class="eyebrow">${esc(sub)}</div><h2>${esc(title)}</h2></div><a class="btn ghost sm" href="${href}">See all →</a></div>
-  ${list.length?`<div class="mkt-grid">${list.slice(0,12).map(mCard).join('')}</div>`:`<div class="empty mkt-empty-sec"><b>${esc(title)} listings coming soon</b><span>Verified sellers can post here.</span><a class="btn sm" href="sell.html">Sell in ${esc(title)}</a></div>`}</section>`;
+  ${list.length?`<div class="mkt-grid">${list.slice(0,12).map(mCard).join('')}</div>`:`<div class="empty mkt-empty-sec"><b>${esc(title)} listings coming soon</b><span>New listings are coming soon.</span><a class="btn sm" href="shop.html">Shop all</a></div>`}</section>`;
  const cats=[['Kids & Toys','🧸'],['Bags','👜'],['Clothes','👕'],['Shoes','👟'],['Phones & Electronics','📱'],['Beauty & Hair','💇🏾‍♀️'],['Home','🏠'],['Other','✨']];
  app().innerHTML=`
  <section class="mkt-home-top"><div class="wrap">
   <form class="mkt-search mkt-home-search" onsubmit="event.preventDefault();location.href='shop.html?q='+encodeURIComponent(this.q.value)">
    <input name="q" type="search" placeholder="Search products, brands and shops…" aria-label="Search marketplace"><button class="btn" type="submit">Search</button></form>
-  <div class="mkt-promo"><b>ML Marketplace</b><span>Everybody can sell · Strict-KYC sellers · Escrow or direct · Seller or ML delivery</span><a href="sell.html">Open your shop →</a></div>
+  <div class="mkt-promo"><b>ML Marketplace</b><span>Verified brands · Escrow or direct · Seller or ML delivery</span><a href="shop.html?sale=1">Shop deals →</a></div>
   <nav class="mkt-catgrid" aria-label="Marketplace categories">${cats.map(c=>`<a href="shop.html?mcat=${encodeURIComponent(c[0])}"><span>${c[1]}</span><b>${esc(c[0])}</b><small>${inCat(c[0]).length} listings</small></a>`).join('')}</nav>
  </div></section>
  <div class="wrap">
@@ -84,9 +84,6 @@ pageHome=function(){
   ${section('Phones & Electronics','Phones, TVs & gadgets',inCat('Phones & Electronics'),'shop.html?mcat='+encodeURIComponent('Phones & Electronics'))}
   ${section('Beauty & Hair','ML Hairline official store',inCat('Beauty & Hair'),'shop.html?mcat='+encodeURIComponent('Beauty & Hair'))}
   ${section('Home','Home & kitchen',inCat('Home'),'shop.html?mcat=Home')}
-  <section class="block mkt-sell-cta"><div><div class="eyebrow">Brands & companies</div><h2>Your shop. Your orders. Your dashboard.</h2>
-  <p>Register with strict KYC, post your goods, monitor only your own orders, and get paid by escrow release or direct payment. Commission by category from 5%.</p></div>
-  <a class="btn" href="sell.html">Start selling</a></section>
   <div class="trust trust-row"><span>✓ Strict-KYC sellers</span><span>✓ Escrow available</span><span>✓ Seller or ML delivery</span><span>✓ Track with map</span></div>
  </div>`;
  initMotion(document);
@@ -137,7 +134,7 @@ pageShop=function(){
   if(mf.sort==='views')list.sort((a,b)=>(+(b.views??b.view_count??0))-(+(a.views??a.view_count??0)));
   if(mf.sort==='popular')list.sort((a,b)=>(+(b.sold??b.sold_count??b.sales_count??0))-(+(a.sold??a.sold_count??a.sales_count??0))||(+b.rating||0)-(+a.rating||0));
   $('#mcount').textContent=list.length+' product'+(list.length===1?'':'s');
-  $('#mgrid').innerHTML=list.length?list.map(mCard).join(''):'<div class="empty" style="grid-column:1/-1"><h3>No products match those filters</h3><p>Clear a filter, or ask ML Assistant / WhatsApp. New verified sellers are joining.</p><a class="btn" href="sell.html">Sell this on ML</a></div>';
+  $('#mgrid').innerHTML=list.length?list.map(mCard).join(''):'<div class="empty" style="grid-column:1/-1"><h3>No products match those filters</h3><p>Clear a filter, or ask ML Assistant / WhatsApp. Try another category.</p><a class="btn" href="shop.html">Shop all</a></div>';
   initMotion(document)};
  const bind=(id,key,ev)=>{const el=$(id);if(el)el.addEventListener(ev||'input',e=>{mf[key]=e.target.type==='checkbox'?e.target.checked:e.target.value;draw()})};
  bind('#mq','q');bind('#msort','sort','change');bind('#f-mcat','mcat','change');bind('#f-cat','cat','change');
@@ -170,19 +167,19 @@ pageCart=function(){
  :'<div class="empty"><h3>Your cart is empty</h3><a class="btn" href="shop.html">Shop marketplace</a></div>'}</div>`;
 };
 
-/* ---------- Sell / Seller Centre ---------- */
+/* ---------- Sell / Brand Dashboard ---------- */
 function pendingSeller(){try{return JSON.parse(localStorage.getItem('ml_seller_pending')||'null')}catch(e){return null}}
 function pageSell(){
  const user=SB.user();const pend=pendingSeller();const approved=sellerMe&&sellerMe.kyc_status==='approved';
- app().innerHTML=`<div class="wrap"><div style="padding-top:34px"><div class="eyebrow">Sell on ML Marketplace</div>
- <h1>Open your shop. Individuals and companies can sell.</h1><p class="lede">Your seller shop is attached to your ML account. Approval activates <b>Seller Centre</b> for that same account and unlocks product posting.</p></div>
- <div class="trust trust-row"><span>1 · Create account / sign in</span><span>2 · Individual or company KYC</span><span>3 · ML approves</span><span>4 · Seller Centre + post products</span></div>
- ${approved?`<div class="panel-card verify-cta"><div><h3>✓ Seller approved — Seller Centre is active</h3><p class="mut">Sign in with this same account (${esc(user?user.email:'')}) to post products and monitor your orders.</p></div><a class="btn" href="seller.html">Open Seller Centre</a></div>`:''}
- ${sellerMe&&!approved?`<div class="panel-card"><h3>Application received: ${esc(sellerMe.shop_name||'Your shop')}</h3><p class="mut">Status: <b>${esc(sellerMe.kyc_status||'pending')}</b>. After ML approves it, this same account will open Seller Centre and product posting will unlock. You may update and resubmit below.</p><a class="btn ghost sm" href="seller.html">Check Seller Centre status</a></div>`:''}
+ app().innerHTML=`<div class="wrap"><div style="padding-top:34px"><div class="eyebrow">Brand / Business Owner registration</div>
+ <h1>Register your brand or business.</h1><p class="lede">Your seller shop is attached to your ML account. Approval activates <b>Brand Dashboard</b> for that same account and unlocks product posting.</p></div>
+ <div class="trust trust-row"><span>1 · Create account / sign in</span><span>2 · Individual or company KYC</span><span>3 · ML approves</span><span>4 · Brand Dashboard + post products</span></div>
+ ${approved?`<div class="panel-card verify-cta"><div><h3>✓ Seller approved — Brand Dashboard is active</h3><p class="mut">Sign in with this same account (${esc(user?user.email:'')}) to post products and monitor your orders.</p></div><a class="btn" href="seller.html">Open Brand Dashboard</a></div>`:''}
+ ${sellerMe&&!approved?`<div class="panel-card"><h3>Application received: ${esc(sellerMe.shop_name||'Your shop')}</h3><p class="mut">Status: <b>${esc(sellerMe.kyc_status||'pending')}</b>. After ML approves it, this same account will open Brand Dashboard and product posting will unlock. You may update and resubmit below.</p><a class="btn ghost sm" href="seller.html">Check Brand Dashboard status</a></div>`:''}
  ${sellerError?`<p class="note" role="alert">Could not load your seller application: ${esc(sellerError)}</p>`:''}
  <div class="two-col"><form id="sell-form" class="panel-card">
   <h3>Seller registration — strict KYC</h3>
-  ${user?`<p class="mkt-note">✓ Signed in as <b>${esc(user.email||'')}</b>. This is the account ML will approve and activate for Seller Centre.</p>`:`<div class="mkt-note"><b>Step 1 — account required.</b> Create an account or sign in first, then you will return here automatically.<div class="buy-row" style="margin-top:10px"><a class="btn sm" href="account.html?mode=signup&next=sell.html">Create seller account</a><a class="btn ghost sm" href="account.html?next=sell.html">Sign in</a></div></div>`}
+  ${user?`<p class="mkt-note">✓ Signed in as <b>${esc(user.email||'')}</b>. This is the account ML will approve and activate for Brand Dashboard.</p>`:`<div class="mkt-note"><b>Step 1 — account required.</b> Create an account or sign in first, then you will return here automatically.<div class="buy-row" style="margin-top:10px"><a class="btn sm" href="account.html?mode=signup&type=brand&next=sell.html">Create Brand Owner account</a><a class="btn ghost sm" href="account.html?next=sell.html">Sign in</a></div></div>`}
   ${pend&&!sellerMe?`<p class="mkt-note">A previous attempt was saved only on this device (${esc(pend.shop_name||'')}); it was <b>not</b> sent for approval. Complete and submit below while signed in.</p>`:''}
   <div class="field"><label>I am registering as *</label><div class="chips" role="radiogroup" aria-label="Seller type">
    <label class="chip"><input type="radio" name="s-type" value="individual" checked> Individual</label>
@@ -215,7 +212,7 @@ function pageSell(){
   ${Object.entries(rates).map(([k,v])=>`<div class="row"><span>${esc(k)}</span><b>${v}%</b></div>`).join('')}</div>
   <p class="mut small">Only charged when you sell. ML can set a special rate for a seller.</p></div>
   <div class="panel-card" style="margin-top:16px"><h3>What approval does</h3>
-  <p>✓ Marks your shop <b>verified</b></p><p>✓ Activates <b>Seller Centre</b> on this same account</p>
+  <p>✓ Marks your shop <b>verified</b></p><p>✓ Activates <b>Brand Dashboard</b> on this same account</p>
   <p>✓ Unlocks <b>Post a product</b> (each product is then moderated)</p>
   <p><b>Escrow:</b> buyer pays ML; released after delivery. <b>Direct:</b> buyer pays you.</p></div></div></div></div>`;
  const typeNote=()=>{const type=document.querySelector('[name=s-type]:checked').value;const company=type==='company';
@@ -235,7 +232,7 @@ function pageSell(){
   btn.disabled=true;btn.textContent='Submitting application…';
   try{
    const freshUser=await SB.ensureSession();
-   if(!freshUser)throw new Error('Please sign in again with the account you want approved for Seller Centre.');
+   if(!freshUser)throw new Error('Please sign in again with the account you want approved for Brand Dashboard.');
    const r=await SB.rpc('register_seller',{p_shop_name:row.shop_name,p_owner_name:row.owner_name,p_phone:row.phone,p_category:row.category,
     p_state:row.state,p_city:row.city,p_address:row.address,p_cac_number:row.cac_number,p_id_type:row.id_type,p_id_number:row.id_number,
     p_bank_name:row.bank_name,p_bank_account_name:row.bank_account_name,p_bank_account_number:row.bank_account_number});
@@ -247,13 +244,13 @@ function pageSell(){
    localStorage.removeItem('ml_seller_pending');
    app().innerHTML=`<div class="wrap"><div class="empty" style="margin-top:40px"><h2>✓ Application submitted for approval</h2>
    <p><b>${esc(sellerMe.shop_name||row.shop_name)}</b> is now in ML's verification queue for account <b>${esc(freshUser.email||'')}</b>.</p>
-   <p>When ML approves it, sign in with this same account: Seller Centre will show <b>Verified / Approved</b> and <b>Post a product</b> will unlock.</p>
+   <p>When ML approves it, sign in with this same account: Brand Dashboard will show <b>Verified / Approved</b> and <b>Post a product</b> will unlock.</p>
    ${uploadErrors.length?`<p class="note" role="alert">Application submitted, but document upload failed: ${esc(uploadErrors.join('; '))}. Send the documents to Customer Success.</p>`:''}
-   <a class="btn" href="seller.html">Check Seller Centre status</a></div></div>`;
+   <a class="btn" href="seller.html">Check Brand Dashboard status</a></div></div>`;
   }catch(ex){
    try{localStorage.setItem('ml_seller_pending',JSON.stringify({shop_name:row.shop_name,phone:row.phone,category:row.category,state:row.state,city:row.city,at:Date.now()}))}catch(x){}
    err.innerHTML='Application was <b>not submitted</b>: '+esc(errText(ex))+'<br>Your non-sensitive details are saved on this device only. Fix the issue and submit again.';
-   $('#sell-wa').href=waLink(`Hello ML Marketplace, seller registration failed.
+   $('#sell-wa').href=waLink(`Hello ML Marketplace, brand registration failed.
 Type: ${type}
 Shop: ${row.shop_name}
 Category: ${row.category}
@@ -264,10 +261,10 @@ Error: ${errText(ex)}`);
 }
 async function pageSeller(){
  const user=SB.user();const pend=pendingSeller();
- if(!user){app().innerHTML=`<div class="wrap"><div class="empty" style="margin-top:40px"><h2>Seller Centre</h2>
-  <p>Sign in with the <b>same account ML approved</b> to monitor your own products and orders.</p><a class="btn" href="account.html?next=seller.html">Sign in to Seller Centre</a> <a class="btn ghost" href="account.html?mode=signup&next=sell.html">Create seller account</a>
-  <a class="btn ghost" href="sell.html">Register a shop</a></div></div>`;return}
- app().innerHTML='<div class="wrap"><p class="mut" style="padding:40px 0">Loading Seller Centre…</p></div>';
+ if(!user){app().innerHTML=`<div class="wrap"><div class="empty" style="margin-top:40px"><h2>Brand Dashboard</h2>
+  <p>Sign in with the <b>same account ML approved</b> to monitor your own products and orders.</p><a class="btn" href="account.html?next=seller.html">Sign in to Brand Dashboard</a> <a class="btn ghost" href="account.html?mode=signup&type=brand&next=sell.html">Create Brand Owner account</a>
+  <a class="btn ghost" href="sell.html">Register my brand</a></div></div>`;return}
+ app().innerHTML='<div class="wrap"><p class="mut" style="padding:40px 0">Loading Brand Dashboard…</p></div>';
  await loadMarketplace();
  let myProducts=[],myOrders=[];
  if(sellerMe&&sellerMe.id){
@@ -277,10 +274,10 @@ async function pageSeller(){
  const status=sellerMe?(sellerMe.kyc_status||sellerMe.status||'pending'):(pend?'not submitted (saved on device only)':'not registered');const isApproved=!!sellerMe&&sellerMe.kyc_status==='approved';
  const earnings=myOrders.filter(o=>o.status!=='cancelled').reduce((a,o)=>a+(+(o.seller_amount??o.total)||0),0);
  const pipeline=['received','confirmed','packed','shipped','delivered'];
- app().innerHTML=`<div class="wrap"><div style="padding-top:34px"><div class="eyebrow">Seller Centre</div>
+ app().innerHTML=`<div class="wrap"><div style="padding-top:34px"><div class="eyebrow">Brand Dashboard</div>
  <h1>${esc(sellerMe?sellerMe.shop_name:'Your shop')}</h1>
- <p class="lede">KYC status: <b>${esc(isApproved?'✓ Verified / Approved':status)}</b>${isApproved?' — Seller Centre is active for '+esc(user.email||'this account')+'. Product posting is unlocked.':sellerMe?' — after ML approves this application, this same account activates and product posting unlocks.':''}
- ${!sellerMe?' <a href="sell.html"><b>Register as individual or company</b></a> to start selling.':''}</p></div>
+ <p class="lede">KYC status: <b>${esc(isApproved?'✓ Verified / Approved':status)}</b>${isApproved?' — Brand Dashboard is active for '+esc(user.email||'this account')+'. Product posting is unlocked.':sellerMe?' — after ML approves this application, this same account activates and product posting unlocks.':''}
+ ${!sellerMe?' <a href="sell.html"><b>Complete Brand Owner verification</b></a> to start selling.':''}</p></div>
  ${sellerError?`<p class="note" role="alert">Could not load your seller status: ${esc(sellerError)} <a href="account.html?next=seller.html"><b>Sign in again</b></a></p>`:''}
  ${!mktReady?`<p class="note" role="alert">Marketplace seller service could not load${mktError?': '+esc(mktError):''}. Retry before assuming an application or product was submitted.</p>`:''}
  <div class="mkt-kpis">
@@ -289,40 +286,75 @@ async function pageSeller(){
   <div class="panel-card"><span>Earnings (after commission)</span><b>${money(earnings)}</b></div>
   <div class="panel-card"><span>Commission</span><b>${sellerMe&&sellerMe.commission_rate!=null?sellerMe.commission_rate+'%':'By category'}</b></div>
  </div>
- <div class="two-col"><form id="post-form" class="panel-card"><h3>Post a product ${isApproved?'✓ unlocked':'🔒 locked until approval'}</h3>${isApproved?'<p class="mkt-note">✓ Verified seller. Submit products here; ML moderates each upload before it goes public.</p>':'<p class="note">Product posting unlocks automatically after ML approves your seller application for this account.</p>'}
-  <div class="field"><label>Product name *</label><input id="p-name" required></div>
-  <div class="form-grid"><div class="field"><label>Category *</label><select id="p-cat">${MCATS.map(c=>`<option>${esc(c[0])}</option>`).join('')}</select></div>
-  <div class="field"><label>Brand</label><input id="p-brand"></div>
-  <div class="field"><label>Price (₦) *</label><input id="p-price" type="number" inputmode="numeric" min="1" required></div>
+ <div class="woo-layout"><form id="post-form" class="panel-card woo-form"><div class="row"><h3>Add product ${isApproved?'✓ unlocked':'🔒 locked until approval'}</h3><span class="pill">${isApproved?'Publish for approval':'Pending verification'}</span></div>
+ ${isApproved?'<p class="mkt-note">✓ Verified Brand Owner. Add your goods like WooCommerce; ML approves each product before it goes public.</p>':'<p class="note">Product upload unlocks automatically after ML approves your Brand Owner verification.</p>'}
+ <div class="field"><label>Product title *</label><input id="p-name" required placeholder="e.g. Samsung Galaxy A55 256GB"></div>
+ <div class="field"><label>Short description</label><textarea id="p-short" rows="2" placeholder="Key selling points shown near the price"></textarea></div>
+ <div class="field"><label>Full description</label><textarea id="p-desc" rows="5" placeholder="Features, specifications, what is in the box…"></textarea></div>
+ <fieldset class="woo-box"><legend>Product images * (up to 8)</legend>
+  <label class="woo-drop">📷 Tap to upload product images<input id="p-files" type="file" accept="image/*" multiple hidden></label>
+  <div id="p-gallery" class="woo-gallery"><p class="mut small">First image is the main photo. Use ← → to reorder.</p></div>
+  <div class="field"><label>Or add image URL</label><span class="woo-url"><input id="p-img" type="url" placeholder="https://…"><button class="btn ghost sm" type="button" id="p-add-url">Add</button></span></div></fieldset>
+ <div class="form-grid">
+  <div class="field"><label>Category *</label><select id="p-cat">${MCATS.map(c=>`<option>${esc(c[0])}</option>`).join('')}</select></div>
+  <div class="field"><label>Brand</label><input id="p-brand" placeholder="Brand name"></div>
+  <div class="field"><label>Tags</label><input id="p-tags" placeholder="phone, 5G, dual SIM"></div>
+  <div class="field"><label>SKU</label><input id="p-sku" placeholder="Your stock code"></div>
+  <div class="field"><label>Regular price (₦) *</label><input id="p-price" type="number" inputmode="numeric" min="1" required></div>
   <div class="field"><label>Sale price (₦, optional)</label><input id="p-sale" type="number" inputmode="numeric" min="0"></div>
+  <div class="field"><label>Stock quantity *</label><input id="p-stock" type="number" inputmode="numeric" min="0" value="1" required></div>
   <div class="field"><label>Condition</label><select id="p-cond"><option>New</option><option>Used</option><option>Refurbished</option></select></div>
-  <div class="field"><label>Stock quantity</label><input id="p-stock" type="number" inputmode="numeric" min="0" value="1"></div></div>
-  <div class="field"><label>Photo URL</label><input id="p-img" type="url" placeholder="https://…"></div>
-  <div class="field"><label>Description</label><textarea id="p-desc"></textarea></div>
-  <p class="mut" id="post-err" role="alert"></p>
-  <button class="btn" id="post-submit" style="width:100%" ${isApproved?'':'disabled'}>${isApproved?'Submit product for moderation':'Locked — waiting for seller approval'}</button></form>
+  <div class="field"><label>Location (state)</label><input id="p-loc" value="${esc((sellerMe&&sellerMe.state)||'')}" placeholder="e.g. Lagos"></div>
+  <div class="field"><label>Variants</label><input id="p-variants" placeholder="Colour: Black, Blue · Size: M, L"></div>
+ </div>
+ <div class="field"><label>Delivery note</label><textarea id="p-delivery" rows="2" placeholder="Dispatch time, delivery areas, pickup option…"></textarea></div>
+ <div class="woo-preview" id="p-preview"><b>Listing preview</b><span class="mut">Add title, price and image to preview.</span></div>
+ <p class="mut" id="p-commission"></p><p class="mut" id="post-err" role="alert"></p>
+ <div class="buy-row"><button class="btn ghost" type="button" id="p-draft">Save draft</button>
+ <button class="btn" id="post-submit" ${isApproved?'':'disabled'}>${isApproved?'Publish for ML approval':'Locked — waiting for verification'}</button></div></form>
  <div><div class="panel-card"><h3>My products</h3>
   ${myProducts.length?myProducts.map(p=>`<div class="line-item"><img src="${esc(p.image_url||'')}" alt=""><div style="flex:1"><b>${esc(p.name)}</b>
-   <div class="mut small">${esc(mcatOf(p))} · ${esc(p.moderation_status||'approved')} · ${p.in_stock===false?'Out of stock':'In stock'}</div>
+   <div class="mut small">${esc(mcatOf(p))} · ${p.moderation_status==='approved'?'✓ Live':esc(p.moderation_status||'pending approval')} · ${p.in_stock===false?'Out of stock':'In stock'}</div>
    <div class="row"><span>${money(eff(p.price,p.sale_price))}</span><span class="mut small">Commission ${rateFor(p)}%</span></div></div></div>`).join('')
-   :'<p class="mut">No products yet. Post your first product — it goes to ML moderation before going live.</p>'}</div>
+   :'<p class="mut">No products yet. Upload your first product — ML approves it before it goes live.</p>'}</div>
   <div class="panel-card" style="margin-top:16px"><h3>My orders — monitor only yours</h3>
   ${myOrders.length?myOrders.map(o=>`<div class="mkt-order"><div class="row"><b>${esc(o.tracking_code||o.id)}</b><span class="pill">${esc(o.status||'received')}</span></div>
    <div class="mut small">${esc(o.customer_name||'')} · ${esc(o.phone||'')} · ${money(o.total)} · ${esc(o.payment_method||'escrow')} · ${esc(o.delivery_method||'seller')} delivery</div>
    <div class="mkt-pipe">${pipeline.map(s=>`<span class="${pipeline.indexOf(s)<=pipeline.indexOf(o.status||'received')?'on':''}">${s}</span>`).join('')}</div>
    <div class="buy-row">${pipeline.filter(s=>pipeline.indexOf(s)>pipeline.indexOf(o.status||'received')).slice(0,1).map(s=>`<button class="btn sm" onclick="ML.sellerOrderStatus('${esc(o.id)}','${s}')">Mark ${s}</button>`).join('')}</div></div>`).join('')
-   :'<p class="mut">No orders yet. New orders for your products will appear here with notifications.</p>'}</div>
+   :'<p class="mut">No orders yet. New orders for your products will appear here.</p>'}</div>
  </div></div></div>`;
- $('#post-form').addEventListener('submit',async e=>{e.preventDefault();const err=$('#post-err');
-  const row={name:$('#p-name').value.trim(),category:$('#p-cat').value,brand:$('#p-brand').value.trim(),
-   price:+$('#p-price').value,sale_price:+$('#p-sale').value||0,condition:$('#p-cond').value,
-   stock:+$('#p-stock').value||0,image_url:$('#p-img').value.trim(),description:$('#p-desc').value.trim()};
-  try{await SB.ensureSession();await SB.rpc('post_seller_product',{p_name:row.name,p_category:row.category,p_brand:row.brand,p_price:row.price,
-   p_sale_price:row.sale_price,p_condition:row.condition,p_stock:row.stock,p_image_url:row.image_url,p_description:row.description});
-   toast('Product submitted for moderation');pageSeller();
-  }catch(ex){try{const d=JSON.parse(localStorage.getItem('ml_seller_drafts')||'[]');d.push({...row,at:Date.now()});
-   localStorage.setItem('ml_seller_drafts',JSON.stringify(d))}catch(x){}
-   err.textContent='Product was NOT submitted: '+errText(ex)+' A copy is saved on this device only.'}});
+ let gallery=[]; // {file,url}
+ const drawGallery=()=>{const g=$('#p-gallery');g.innerHTML=gallery.length?gallery.map((x,i)=>`<figure><img src="${esc(x.url)}" alt=""><figcaption>${i===0?'★ Main':'Image '+(i+1)}</figcaption><span><button type="button" data-move="${i}|-1" aria-label="Move left">←</button><button type="button" data-move="${i}|1" aria-label="Move right">→</button><button type="button" data-remove="${i}" aria-label="Remove">✕</button></span></figure>`).join(''):'<p class="mut small">First image is the main photo. Use ← → to reorder.</p>';
+  g.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{gallery.splice(+b.dataset.remove,1);drawGallery();preview()});
+  g.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>{const[i,d]=b.dataset.move.split('|').map(Number),j=i+d;if(j<0||j>=gallery.length)return;[gallery[i],gallery[j]]=[gallery[j],gallery[i]];drawGallery();preview()})};
+ const preview=()=>{const name=$('#p-name').value.trim(),price=+$('#p-price').value||0,sale=+$('#p-sale').value||0,cat=$('#p-cat').value,rate=rates[cat]??8;
+  $('#p-preview').innerHTML=`<b>Listing preview</b>${gallery[0]?`<img src="${esc(gallery[0].url)}" alt="">`:''}<span><strong>${esc(name||'Product title')}</strong><br>${price?money(sale>0&&sale<price?sale:price):'₦ price'} ${sale>0&&sale<price?'<s>'+money(price)+'</s>':''}<br><small class="mut">${esc(cat)} · Pending ML approval</small></span>`;
+  $('#p-commission').textContent=price?`Commission ${rate}% = ${money(Math.round((sale>0&&sale<price?sale:price)*rate/100))} · You receive about ${money(Math.round((sale>0&&sale<price?sale:price)*(1-rate/100)))} before delivery.`:'';
+ };
+ ['p-name','p-price','p-sale','p-cat'].forEach(id=>$('#'+id).addEventListener('input',preview));preview();
+ $('#p-files').addEventListener('change',e=>{[...e.target.files].slice(0,8-gallery.length).forEach(f=>gallery.push({file:f,url:URL.createObjectURL(f)}));drawGallery();preview()});
+ $('#p-add-url').onclick=()=>{const u=$('#p-img').value.trim();if(u&&gallery.length<8){gallery.push({url:u});$('#p-img').value='';drawGallery();preview()}};
+ const collect=()=>({name:$('#p-name').value.trim(),short:$('#p-short').value.trim(),description:$('#p-desc').value.trim(),category:$('#p-cat').value,brand:$('#p-brand').value.trim(),tags:$('#p-tags').value.trim(),sku:$('#p-sku').value.trim(),price:+$('#p-price').value,sale_price:+$('#p-sale').value||0,stock:+$('#p-stock').value||0,condition:$('#p-cond').value,location:$('#p-loc').value.trim(),variants:$('#p-variants').value.trim(),delivery:$('#p-delivery').value.trim()});
+ $('#p-draft').onclick=()=>{try{localStorage.setItem('ml_brand_product_draft',JSON.stringify(collect()));toast('Draft saved on this device')}catch(e){toast(e.message)}};
+ $('#post-form').addEventListener('submit',async e=>{e.preventDefault();const err=$('#post-err');err.textContent='';const row=collect();const btn=$('#post-submit');
+  if(!row.name||!(row.price>0)){err.textContent='Add product title and regular price.';return}
+  if(row.sale_price&&row.sale_price>=row.price){err.textContent='Sale price must be lower than regular price.';return}
+  if(!gallery.length){err.textContent='Upload at least one product image.';return}
+  btn.disabled=true;btn.textContent='Uploading images…';
+  try{const fresh=await SB.ensureSession();if(!fresh)throw new Error('Sign in again with your Brand Owner account.');
+   const urls=[];
+   for(const x of gallery){if(!x.file){urls.push(x.url);continue}
+    const safe=x.file.name.replace(/[^\w.\-]+/g,'_');const path='seller-products/'+fresh.id+'/'+Date.now()+'-'+safe;
+    await SB.req('/storage/v1/object/product-images/'+path,{method:'POST',headers:{'Content-Type':x.file.type||'image/jpeg','x-upsert':'true'},body:x.file});
+    urls.push(ML_CONFIG.supabaseUrl+'/storage/v1/object/public/product-images/'+path)}
+   btn.textContent='Publishing for approval…';
+   const payload={p_name:row.name,p_category:row.category,p_brand:row.brand,p_price:row.price,p_sale_price:row.sale_price,p_condition:row.condition,p_stock:row.stock,p_image_url:urls[0],p_description:row.short||row.description,p_images:urls,p_long_description:row.description,p_tags:row.tags,p_sku:row.sku,p_variants:row.variants,p_location_state:row.location,p_delivery_note:row.delivery};
+   try{await SB.rpc('post_brand_product',payload)}
+   catch(rpcErr){if(!/post_brand_product|function|schema cache|404/i.test(rpcErr.message||''))throw rpcErr;
+    await SB.rpc('post_seller_product',{p_name:row.name,p_category:row.category,p_brand:row.brand,p_price:row.price,p_sale_price:row.sale_price,p_condition:row.condition,p_stock:row.stock,p_image_url:urls[0],p_description:[row.short,row.description,row.tags?'Tags: '+row.tags:'',row.sku?'SKU: '+row.sku:'',row.variants?'Variants: '+row.variants:'',row.delivery?'Delivery: '+row.delivery:''].filter(Boolean).join('\n\n')})}
+   localStorage.removeItem('ml_brand_product_draft');toast('✓ Product submitted for ML approval');pageSeller();
+  }catch(ex){err.textContent='Product was NOT submitted: '+errText(ex);btn.disabled=false;btn.textContent='Publish for ML approval'}});
 }
 ML.sellerOrderStatus=async(id,status)=>{try{await SB.rpc('seller_update_order_status',{p_order:id,p_status:status});toast('Order marked '+status);pageSeller()}catch(e){toast(e.message)}};
 
@@ -481,7 +513,7 @@ async function adminMarketplace(sec){
  const pendingSellers=sellerRows.filter(x=>(x.kyc_status||'pending')==='pending');
  verifyCounts={sellers:pendingSellers.length,products:prodRows.length};refreshVerifyCounts();
  main.innerHTML=`<div class="admin-page-head"><div><div class="eyebrow">Super Admin · Verification</div><h1>✓ Verify Sellers & Products</h1>
- <p class="mut">Approve the person/company first. Approval marks them verified, activates Seller Centre on their account, and unlocks product posting.</p></div>
+ <p class="mut">Approve the person/company first. Approval marks them verified, activates Brand Dashboard on their account, and unlocks product posting.</p></div>
  <span class="pill warn">${pendingSellers.length+prodRows.length} pending</span></div>${loadErrors.length?`<p class="note" role="alert">Verification queue could not load: ${esc(loadErrors.join(' · '))} <button class="btn ghost sm" type="button" onclick="ML.openVerify()">Retry</button></p>`:''}<p class="mut" id="admin-action-msg" role="alert" style="color:var(--danger)"></p>
  <div class="mkt-kpis"><div class="panel-card"><span>Sellers awaiting KYC</span><b>${pendingSellers.length}</b></div>
  <div class="panel-card"><span>Products awaiting approval</span><b>${prodRows.length}</b></div>
@@ -491,7 +523,7 @@ async function adminMarketplace(sec){
  ${pendingSellers.length?pendingSellers.map(x=>`<div class="panel-card mkt-order"><div class="row"><b>${esc(x.shop_name||'Shop')}</b><span class="pill warn">KYC pending</span></div>
   <div class="mut small">${esc(x.owner_name||'')} · ${esc(x.phone||'')} · ${esc(x.email||'')} · ${esc(x.category||'')} · ${esc(x.city||'')}, ${esc(x.state||'')}</div>
   <div class="mut small">Type: <b>${x.cac_number?'Company / brand':'Individual'}</b> · Account: ${esc(x.email||'email not stored')}</div><div class="mut small">CAC: ${esc(x.cac_number||'not required for individual')} · ID: ${esc(x.id_type||'—')} ${x.id_number?'('+esc(String(x.id_number).slice(0,3))+'•••)':''} · Bank: ${esc(x.bank_name||'—')} · ${esc(x.bank_account_name||'—')}</div>
-  <div class="buy-row"><button class="btn sm" onclick="ML.approveSeller('${esc(x.id)}','approved')">✓ Approve & activate Seller Centre</button>
+  <div class="buy-row"><button class="btn sm" onclick="ML.approveSeller('${esc(x.id)}','approved')">✓ Approve & activate Brand Dashboard</button>
   <button class="btn ghost sm" onclick="ML.approveSeller('${esc(x.id)}','rejected')">Reject</button>
   <button class="btn ghost sm" onclick="ML.approveSeller('${esc(x.id)}','suspended')">Suspend</button></div></div>`).join('')
   :'<div class="empty">No sellers waiting for KYC verification.</div>'}</section>
@@ -518,19 +550,20 @@ async function adminMarketplace(sec){
 ML.editPendingProduct=id=>{const f=document.getElementById('edit-'+id);if(f){f.hidden=!f.hidden;if(!f.hidden)f.scrollIntoView({behavior:'smooth',block:'center'})}};
 ML.approveSeller=async(id,st,back)=>{const msg=$('#admin-action-msg');if(msg){msg.style.color='var(--danger)';msg.textContent=''}
  const btns=$$('button');btns.forEach(b=>b.disabled=true);
- try{await SB.ensureSession();const r=await SB.rpc('admin_set_seller_kyc',{p_seller:id,p_status:st,p_notes:st==='approved'?'Approved: Seller Centre activated and product posting unlocked.':''});
+ try{await SB.ensureSession();const r=await SB.rpc('admin_set_seller_kyc',{p_seller:id,p_status:st,p_notes:st==='approved'?'Approved: Brand Dashboard activated and product posting unlocked.':''});
   const got=Array.isArray(r)?r[0]:r;if(!got||got.kyc_status!==st)throw new Error('ML did not confirm the seller status change. Refresh the queue and retry.');
-  toast(st==='approved'?'✓ Seller verified — Seller Centre activated':st==='suspended'?'Seller suspended':'Seller '+st);
+  toast(st==='approved'?'✓ Seller verified — Brand Dashboard activated':st==='suspended'?'Seller suspended':'Seller '+st);
   await refreshVerifyCounts();await adminMarketplace(back||'verify');
-  const done=$('#admin-action-msg');if(done){done.style.color='var(--green2)';done.textContent=st==='approved'?'✓ Approved. The seller must sign in with the same account; Seller Centre is active and Post a product is unlocked.':'Seller status updated to '+st+'.'}
+  const done=$('#admin-action-msg');if(done){done.style.color='var(--green2)';done.textContent=st==='approved'?'✓ Approved. The seller must sign in with the same account; Brand Dashboard is active and Post a product is unlocked.':'Seller status updated to '+st+'.'}
  }catch(e){btns.forEach(b=>b.disabled=false);const text='Approval did NOT work: '+errText(e);if(msg)msg.textContent=text;toast(text)}};
 ML.moderateProduct=async(id,st)=>{const msg=$('#admin-action-msg');try{await SB.ensureSession();const r=await SB.rpc('admin_moderate_product',{p_product:id,p_status:st});const got=Array.isArray(r)?r[0]:r;if(!got||got.moderation_status!==st)throw new Error('ML did not confirm the product status change.');toast('Product '+st);await adminMarketplace('verify')}catch(e){const text='Product action did NOT work: '+errText(e);if(msg)msg.textContent=text;toast(text)}};
 
 const origAssist=assistAnswer;
 assistAnswer=function(qRaw){const q=String(qRaw||'').toLowerCase();
  if(/pay small|instal|install|part payment/.test(q))return {text:'Payment is in full on ML Marketplace — ML escrow (released after delivery) or direct to seller.'};
- if(/sell|seller|open.*shop|register.*shop|post.*product|commission/.test(q))
-  return {text:'Anybody can sell on ML Marketplace: create an account, register as an individual or company with strict KYC, ML approves you, then Seller Centre activates on that same account and product posting unlocks and monitor only your own orders in Seller Centre. Commission is by category from 5%.',html:'<a class="btn sm" href="sell.html">Sell on ML</a> <a class="btn ghost sm" href="seller.html">Seller Centre</a>'};
+ if(/upload|add product|post.*product|product image|gallery/.test(q))return {text:'Brand Owners: sign in, open Brand Dashboard, tap Add product, upload up to 8 images (first is main), add title, category, price, stock and description, then Publish for ML approval. It goes live only after ML approves it.',html:'<a class="btn sm" href="seller.html">Open Brand Dashboard</a>'};
+ if(/brand|business owner|sell|seller|open.*shop|register.*shop|commission|dashboard|approval|kyc|verify/.test(q))
+  return {text:'Create an account and choose Brand / Business Owner (not Customer). Complete verification; after ML approves you, your Brand Dashboard activates on that same account, product upload unlocks, and you monitor only your own orders. Commission is by category from 5%.',html:'<a class="btn sm" href="account.html?mode=signup&type=brand&next=sell.html">Create Brand Owner account</a> <a class="btn ghost sm" href="seller.html">Brand Dashboard</a>'};
  if(/escrow/.test(q))return {text:'Escrow: you pay ML Marketplace, we hold the money and release it to the seller after delivery is confirmed. You can also choose to pay the seller directly at checkout.'};
  if(/electronic|phone|fashion|appliance|grocer/.test(q))
   return {text:'ML Marketplace is universal — electronics, phones, fashion, home, beauty and more from verified sellers.',html:'<a class="btn sm" href="shop.html">Shop marketplace</a>'};

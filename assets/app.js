@@ -307,7 +307,7 @@ function renderChrome(){
  <div class="topbar"><div class="wrap topbar-in"><span class="top-left"><a href="${waLink('Hello ML Hairline, I need help choosing hair.')}" target="_blank" rel="noopener">WhatsApp 0810 942 6005</a></span><span class="top-mid">${esc(banner||'Quality wigs · Affordable luxury')}</span><span class="top-right">${currencySelectHTML()}<a href="track-order.html">Track order</a><a href="account.html">My account</a></span></div></div>
  <div class="wrap wm-head">
   <button class="icon-btn burger" aria-label="Open menu" onclick="document.getElementById('mainnav').classList.toggle('open')">☰</button>
-  <nav class="wm-left" aria-label="Quick"><a href="shop.html">Shop</a><a href="collections.html">Collections</a><a href="sell.html">Sell on ML</a></nav>
+  <nav class="wm-left" aria-label="Quick"><a href="shop.html">Shop</a><a href="collections.html">Collections</a><a href="track-order.html">Track order</a></nav>
   <a class="logo wm-logo" href="index.html" aria-label="ML Hairline home">${logoHTML()}</a>
   <div class="nav-actions">
    <button class="icon-btn" aria-label="Search hair" onclick="ML.searchOpen()">⌕</button>
@@ -321,14 +321,14 @@ function renderChrome(){
   <div class="browse-wrap"><button id="browse-btn" class="browse-btn" aria-haspopup="true" aria-expanded="false" onclick="ML.browse()">☰ Browse Categories <span aria-hidden="true">▾</span></button>
   <div id="browse-menu" class="browse-menu mega" role="menu">
   <div class="mega-col"><h4>Collections</h4>${DB.categories.map(c=>`<a href="shop.html?cat=${encodeURIComponent(c.name)}">${esc(c.name)}</a>`).join('')}<a href="collections.html">All collections</a></div>
-  <div class="mega-col"><h4>Shop</h4><a href="shop.html">All hair</a><a href="shop.html?sale=1">On sale</a><a href="sell.html">Sell on ML</a><a href="wishlist.html">Wishlist</a><a href="track-order.html">Track order</a></div>
+  <div class="mega-col"><h4>Shop</h4><a href="shop.html">All hair</a><a href="shop.html?sale=1">On sale</a><a href="track-order.html">Track order</a><a href="wishlist.html">Wishlist</a><a href="track-order.html">Track order</a></div>
   <div class="mega-col"><h4>Help</h4><a href="faq.html">FAQ</a><a href="contact.html">Contact us</a><a href="journal.html">Hair Journal</a><a href="about.html">About ML Hairline</a></div>
   ${DB.products[0]?`<a class="mega-feat" href="product.html?id=${encodeURIComponent(DB.products[0].id)}"><img src="${esc(DB.products[0].image_url||'')}" alt="${esc(DB.products[0].name)}"><span><small>Featured</small><b>${esc(DB.products[0].name)}</b><span class="pricebox">${priceHTML(eff(DB.products[0].price,DB.products[0].sale_price),+DB.products[0].price||0)}</span></span></a>`:''}
   </div></div>
   <nav id="mainnav" aria-label="Main">
   <a href="index.html">Home</a><a href="shop.html">Shop</a><a href="collections.html">Collections</a>
   <span class="drawer-cats">${DB.categories.map(c=>`<a href="shop.html?cat=${encodeURIComponent(c.name)}">— ${esc(c.name)}</a>`).join('')}</span>
-  <a href="sell.html">Sell on ML</a><a href="journal.html">Hair Journal</a><a href="about.html">About</a><a href="contact.html">Contact</a>
+  <a href="track-order.html">Track order</a><a href="journal.html">Hair Journal</a><a href="about.html">About</a><a href="contact.html">Contact</a>
   <span class="drawer-cur">Currency ${currencySelectHTML()}</span></nav>
   <span class="wm-nav-note">Verified sellers · Escrow available</span>
  </div></div>`;
@@ -338,7 +338,7 @@ function renderChrome(){
  <p class="foot-contact"><a href="${waLink('Hello ML Hairline, I need help choosing hair.')}" target="_blank" rel="noopener">WhatsApp: 0810 942 6005</a><br>
  <a href="https://www.tiktok.com/@ml_hairline_" target="_blank" rel="noopener">TikTok: @ml_hairline_</a></p>
  <div class="foot-cur">${currencySelectHTML()}<small class="mut">Rate updated ${esc(fxWhen)}</small></div></div>
- <details class="foot-col" open><summary>Shop</summary><a href="shop.html">All hair</a><a href="collections.html">Collections</a>${DB.categories.map(c=>`<a href="shop.html?cat=${encodeURIComponent(c.name)}">${esc(c.name)}</a>`).join('')}<a href="sell.html">Sell on ML</a><a href="wishlist.html">Wishlist</a></details>
+ <details class="foot-col" open><summary>Shop</summary><a href="shop.html">All hair</a><a href="collections.html">Collections</a>${DB.categories.map(c=>`<a href="shop.html?cat=${encodeURIComponent(c.name)}">${esc(c.name)}</a>`).join('')}<a href="track-order.html">Track order</a><a href="wishlist.html">Wishlist</a></details>
  <details class="foot-col" open><summary>Help</summary><a href="track-order.html">Track my order</a><a href="faq.html">FAQ</a><a href="contact.html">Contact us</a><a href="account.html">My account</a><a href="journal.html">Hair Journal</a></details>
  <details class="foot-col" open><summary>Policies</summary><a href="policies.html#delivery">Delivery</a><a href="policies.html#returns">Returns</a><a href="policies.html#terms">Terms</a><a href="policies.html#privacy">Privacy</a></details>
  <div class="foot-news"><h3>Join the list</h3><p class="mut">New arrivals and offers, first.</p>
@@ -662,27 +662,30 @@ async function submitOrder(e){
 /* ---------- Account & misc pages (instalments removed in rebrand) ---------- */
 function pagePaySmall(){location.replace('shop.html')}
 async function pageAccount(){
- const params=new URLSearchParams(location.search);const nextRaw=params.get('next')||'';const next=/^(sell|seller|shop|account|checkout|track-order)\.html$/.test(nextRaw)?nextRaw:'';const sellerFlow=next==='sell.html'||next==='seller.html';
+ const params=new URLSearchParams(location.search);const nextRaw=params.get('next')||'';const next=/^(sell|seller|shop|account|checkout|track-order)\.html$/.test(nextRaw)?nextRaw:'';const sellerFlow=next==='sell.html'||next==='seller.html';const brandFlow=sellerFlow||params.get('type')==='brand';
  let user=SB.user();if(user){try{user=await SB.ensureSession()}catch(e){user=null}}
  if(!user){
   app().innerHTML=`<div class="wrap"><div class="two-col">
-  <div><div class="eyebrow">${sellerFlow?'Seller account':'My account'}</div><h1>${sellerFlow?'Create your seller account':'Your ML Marketplace account'}</h1>
-  <p class="lede">${sellerFlow?'Step 1: create an account or sign in. Step 2: complete seller KYC. After ML approves you, this same account opens Seller Centre and unlocks product posting.':'Track orders, confirm delivery for escrow release, and manage your details.'}</p></div>
+  <div><div class="eyebrow">My account</div><h1>Create your ML account</h1>
+  <p class="lede">Choose how you will use ML Marketplace. Customers shop and track orders. Brand / Business Owners complete verification, then get their own dashboard to upload goods and monitor only their orders.</p></div>
   <div class="panel-card"><div class="chips"><button class="chip on" id="tab-login">Sign in</button><button class="chip" id="tab-signup">Create account</button></div>
-  <form id="auth-form"><div class="field" id="name-field" style="display:none"><label for="an">Full name</label><input id="an" autocomplete="name"></div>
+  <form id="auth-form"><div class="field" id="type-field"><label>I am creating an account as</label><div class="acct-types">
+<label class="acct-type"><input type="radio" name="acct-type" value="customer" ${brandFlow?'':'checked'}><b>🛍 Customer</b><span>I want to buy products</span></label>
+<label class="acct-type"><input type="radio" name="acct-type" value="brand" ${brandFlow?'checked':''}><b>🏪 Brand / Business Owner</b><span>I want to upload and sell my goods</span></label></div></div>
+<div class="field" id="name-field" style="display:none"><label for="an">Full name</label><input id="an" autocomplete="name"></div>
   <div class="field"><label for="ae">Email</label><input id="ae" type="email" inputmode="email" autocomplete="email" required></div>
   <div class="field"><label for="ap">Password</label><input id="ap" type="password" autocomplete="current-password" required minlength="6"></div>
   <p class="mut" id="auth-err" role="alert" style="color:var(--danger)"></p>
   <button class="btn" style="width:100%" id="auth-btn">Sign in</button></form></div></div></div>`;
   let mode=params.get('mode')==='signup'?'signup':'login';
   const setMode=m=>{mode=m;$('#tab-login').classList.toggle('on',m==='login');$('#tab-signup').classList.toggle('on',m==='signup');
-   $('#name-field').style.display=m==='signup'?'block':'none';$('#auth-btn').textContent=m==='signup'?'Create account':'Sign in'};
+   $('#name-field').style.display=m==='signup'?'block':'none';$('#type-field').style.display=m==='signup'?'block':'none';$('#auth-btn').textContent=m==='signup'?'Create account':'Sign in'};
   $('#tab-login').onclick=()=>setMode('login');$('#tab-signup').onclick=()=>setMode('signup');setMode(mode);
   $('#auth-form').addEventListener('submit',async e=>{e.preventDefault();const err=$('#auth-err');err.textContent='';
    try{if(mode==='login')await SB.signIn($('#ae').value.trim(),$('#ap').value);
     else{const d=await SB.signUp($('#ae').value.trim(),$('#ap').value,$('#an').value.trim());
-     if(!d.access_token){err.style.color='var(--green2)';err.textContent='Account created — check your email to confirm it, then sign in with the same email and password to continue seller registration.';setMode('login');return}}
-    co.checked=false;if(next){location.href=next;return}renderChrome();pageAccount();
+     if(!d.access_token){err.style.color='var(--green2)';err.textContent='Account created — check your email to confirm it, then sign in with the same email and password to continue.';setMode('login');return}}
+    co.checked=false;const chosen=(document.querySelector('[name=acct-type]:checked')||{}).value;try{localStorage.setItem('ml_account_type',chosen||(brandFlow?'brand':'customer'))}catch(e){} if(mode==='signup'&&chosen==='brand'){location.href='sell.html';return} if(next){location.href=next;return}renderChrome();pageAccount();
    }catch(ex){err.textContent=ex.message}});
   return;
  }
@@ -696,7 +699,7 @@ async function pageAccount(){
  <div class="stat-grid"><div class="stat"><span class="mut">Orders</span><b>${orders.length}</b></div>
  <div class="stat"><span class="mut">Balance remaining</span><b>${money(balance)}</b></div>
  <div class="stat"><span class="mut">Payment</span><b style="font-size:1.15rem">In full · Escrow or direct</b></div></div>
- <section class="block"><div class="panel-card"><h3>Seller Centre</h3><p class="mut">Use this same account for selling. Once ML approves your KYC, Seller Centre is activated and product posting unlocks.</p><a class="btn sm" href="seller.html">Open Seller Centre</a> <a class="btn ghost sm" href="sell.html">Seller registration / KYC</a></div></section><section class="block"><h2>My orders</h2>${orders.length?orders.map(o=>{
+ <section class="block"><div class="panel-card"><h3>Brand / Business Owner</h3><p class="mut">Brand owners use this same account for their dashboard. After ML verification, product upload unlocks and you monitor only your own orders.</p><a class="btn sm" href="seller.html">Open Brand Dashboard</a> <a class="btn ghost sm" href="account.html?mode=signup&type=brand&next=sell.html">Register my brand</a></div></section><section class="block"><h2>My orders</h2>${orders.length?orders.map(o=>{
   const archived=o.kind==='instalment'||o.payment_method==='instalment';
   const pct=o.total?Math.min(100,Math.round((+o.paid||0)/o.total*100)):0;
   return `<div class="panel-card" style="margin-bottom:16px"><div class="row"><b>${esc(o.tracking_code||'Order')}</b><span class="pill">${esc(o.status||'received')}</span></div>
