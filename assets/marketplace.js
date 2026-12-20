@@ -6,10 +6,17 @@
 (function(){
 /* Royal Navy + Amber is the site palette; clear any old preview choice. */
 try{localStorage.removeItem('ml_palette');document.documentElement.dataset.palette='royal';}catch(e){}
-const MCATS=[['Electronics','📺'],['Phones & Tablets','📱'],['Fashion','👗'],['Beauty & Hair','💇🏾‍♀️'],['Home & Kitchen','🏠'],['Appliances','🧊'],['Computing','💻'],['Sports & Fitness','🏋🏾'],['Baby Products','🍼'],['Groceries','🛒'],['Automotive','🚗'],['Other','✨']];
-const DEF_RATES={Electronics:5,'Phones & Tablets':5,Computing:5,'Home & Kitchen':8,Appliances:8,Fashion:10,'Beauty & Hair':10,'Sports & Fitness':8,'Baby Products':8,Groceries:5,Automotive:8,Other:8};
+const MCATS=[['Kids & Toys','🧸'],['Bags','👜'],['Clothes','👕'],['Shoes','👟'],['Phones & Electronics','📱'],['Beauty & Hair','💇🏾‍♀️'],['Home','🏠'],['Electronics','📺'],['Phones & Tablets','📱'],['Fashion','👗'],['Home & Kitchen','🍳'],['Appliances','🧊'],['Computing','💻'],['Sports & Fitness','🏋🏾'],['Baby Products','🍼'],['Groceries','🛒'],['Automotive','🚗'],['Other','✨']];
+const DEF_RATES={Electronics:5,'Phones & Tablets':5,'Phones & Electronics':5,Computing:5,'Home & Kitchen':8,Home:8,Appliances:8,Fashion:10,Clothes:10,Shoes:10,Bags:10,'Kids & Toys':8,'Beauty & Hair':10,'Sports & Fitness':8,'Baby Products':8,Groceries:5,Automotive:8,Other:8};
 let sellers=[],rates={...DEF_RATES},mktReady=false,sellerMe=null;
-const mcatOf=p=>p.marketplace_category||(/luxury|braid|affordable|bounce|hair|wig/i.test((p.category||'')+' '+(p.name||''))?'Beauty & Hair':'Other');
+const mcatOf=p=>{if(p.marketplace_category)return p.marketplace_category;const t=((p.category||'')+' '+(p.name||'')+' '+(p.description||'')).toLowerCase();
+ if(/luxury|braid|affordable|bounce|hair|wig/.test(t))return 'Beauty & Hair';
+ if(/kid|toy|baby|children/.test(t))return 'Kids & Toys';
+ if(/bag|handbag|backpack|purse/.test(t))return 'Bags';
+ if(/shoe|sneaker|sandal|boot/.test(t))return 'Shoes';
+ if(/cloth|shirt|dress|trouser|jeans|fashion/.test(t))return 'Clothes';
+ if(/phone|tablet|laptop|computer|tv|electronic/.test(t))return 'Phones & Electronics';
+ if(/home|kitchen|furniture|blender/.test(t))return 'Home';return 'Other'};
 const sellerOf=p=>p.seller_id?sellers.find(s=>String(s.id)===String(p.seller_id)):null;
 const sellerName=p=>{const s=sellerOf(p);return s?s.shop_name:'ML Hairline Official Store'};
 const rateFor=p=>{const s=sellerOf(p);if(s&&s.commission_rate!=null)return +s.commission_rate;return rates[mcatOf(p)]??8};
@@ -50,50 +57,52 @@ renderChrome=function(){origChrome();if(document.body.dataset.page==='admin')ret
 
 /* ---------- Homepage ---------- */
 pageHome=function(){
- const prods=approvedProducts();const heroImg=(DB.hero_slides.find(h=>h.image_url)||prods[0]||{}).image_url||'';
- const rec=recommended(4),dl=deals().slice(0,4),recent=recentlyViewed().map(id=>prodById(id)).filter(Boolean).slice(0,4);
- const mlHair=prods.filter(p=>!p.seller_id).slice(0,4);
+ const prods=approvedProducts();
+ const views=p=>+(p.views??p.view_count??p.views_count??0);
+ const sold=p=>+(p.sold??p.sold_count??p.sales_count??p.orders_count??0);
+ const byViews=[...prods].sort((a,b)=>views(b)-views(a)||sold(b)-sold(a));
+ const byPopular=[...prods].sort((a,b)=>sold(b)-sold(a)||(+b.rating||0)-(+a.rating||0)||views(b)-views(a));
+ const inCat=c=>prods.filter(p=>mcatOf(p)===c||(c==='Phones & Electronics'&&['Electronics','Phones & Tablets','Computing'].includes(mcatOf(p)))||(c==='Home'&&['Home & Kitchen','Appliances'].includes(mcatOf(p)))||(c==='Clothes'&&mcatOf(p)==='Fashion'));
+ const section=(title,sub,list,href)=>`<section class="block mkt-home-sec"><div class="sec-head"><div><div class="eyebrow">${esc(sub)}</div><h2>${esc(title)}</h2></div><a class="btn ghost sm" href="${href}">See all →</a></div>
+  ${list.length?`<div class="mkt-grid">${list.slice(0,12).map(mCard).join('')}</div>`:`<div class="empty mkt-empty-sec"><b>${esc(title)} listings coming soon</b><span>Verified sellers can post here.</span><a class="btn sm" href="sell.html">Sell in ${esc(title)}</a></div>`}</section>`;
+ const cats=[['Kids & Toys','🧸'],['Bags','👜'],['Clothes','👕'],['Shoes','👟'],['Phones & Electronics','📱'],['Beauty & Hair','💇🏾‍♀️'],['Home','🏠'],['Other','✨']];
  app().innerHTML=`
- <section class="mkt-hero"><div class="wrap mkt-hero-in">
-  <div class="hero-copy"><div class="eyebrow">ML Marketplace · Everybody can sell</div>
-  <h1><span>Shop everything.</span> <span>Sell anything.</span></h1>
-  <p class="lede">Electronics, phones, fashion, beauty, home and more — from verified brands and companies under ML, with escrow or direct payment and seller or ML delivery.</p>
-  <form class="mkt-search" onsubmit="event.preventDefault();location.href='shop.html?q='+encodeURIComponent(this.q.value)">
+ <section class="mkt-home-top"><div class="wrap">
+  <form class="mkt-search mkt-home-search" onsubmit="event.preventDefault();location.href='shop.html?q='+encodeURIComponent(this.q.value)">
    <input name="q" type="search" placeholder="Search products, brands and shops…" aria-label="Search marketplace"><button class="btn" type="submit">Search</button></form>
-  <div class="chips mkt-trend"><span class="mut small">Trending:</span>${['Phones','Wigs','Sneakers','TV','Blender'].map(t=>`<a class="chip" href="shop.html?q=${encodeURIComponent(t)}">${t}</a>`).join('')}</div>
-  <div class="buy-row"><a class="btn" href="shop.html">Shop now</a><a class="btn ghost" href="sell.html">Open your shop — Sell on ML</a></div></div>
-  ${heroImg?`<div class="mkt-hero-img"><img src="${esc(heroImg)}" alt="ML Marketplace featured" fetchpriority="high"><span class="mkt-hero-badge">✓ Strict-KYC verified sellers</span></div>`:''}
+  <div class="mkt-promo"><b>ML Marketplace</b><span>Everybody can sell · Strict-KYC sellers · Escrow or direct · Seller or ML delivery</span><a href="sell.html">Open your shop →</a></div>
+  <nav class="mkt-catgrid" aria-label="Marketplace categories">${cats.map(c=>`<a href="shop.html?mcat=${encodeURIComponent(c[0])}"><span>${c[1]}</span><b>${esc(c[0])}</b><small>${inCat(c[0]).length} listings</small></a>`).join('')}</nav>
  </div></section>
- <div class="ticker" aria-hidden="true"><div class="ticker-track">${Array(2).fill('<span>Everybody Can Sell</span><i>✦</i><span>Verified Sellers</span><i>✦</i><span>Escrow Available</span><i>✦</i><span>Seller or ML Delivery</span><i>✦</i><span>Pay Small Small</span><i>✦</i>').join('')}</div></div>
  <div class="wrap">
-  <section class="block"><div class="sec-head"><div><div class="eyebrow">Universal marketplace</div><h2>Shop by category</h2></div><a href="shop.html">All products →</a></div>
-  <div class="mkt-cats">${MCATS.map((c,i)=>`<a class="mkt-cat rv-item" style="transition-delay:${(i%6)*60}ms" href="shop.html?mcat=${encodeURIComponent(c[0])}"><span>${c[1]}</span><b>${esc(c[0])}</b><small>${prods.filter(p=>mcatOf(p)===c[0]).length} listings</small></a>`).join('')}</div></section>
-  <section class="block"><div class="sec-head"><div><div class="eyebrow">For you</div><h2>Recommended for you</h2></div><a href="shop.html">See more →</a></div>
-  <div class="grid c4">${rec.length?rec.map(mCard).join(''):'<div class="empty">New seller listings will appear here as shops are approved.</div>'}</div></section>
-  ${dl.length?`<section class="block"><div class="sec-head"><div><div class="eyebrow">Real discounts only</div><h2>Top deals</h2></div><a href="shop.html?sale=1">All deals →</a></div><div class="grid c4">${dl.map(mCard).join('')}</div></section>`:''}
-  ${recent.length?`<section class="block"><div class="sec-head"><div><div class="eyebrow">Pick up where you left off</div><h2>Recently viewed</h2></div></div><div class="grid c4">${recent.map(mCard).join('')}</div></section>`:''}
-  <section class="block mkt-official"><div class="sec-head"><div><div class="eyebrow">Official store</div><h2>ML Hairline — Quality Wigs</h2></div><a href="shop.html?mcat=${encodeURIComponent('Beauty & Hair')}">Shop hair →</a></div>
-  <div class="grid c4">${mlHair.map(mCard).join('')}</div></section>
+  ${section('Most Viewed','Trending now',byViews,'shop.html?section=most-viewed')}
+  ${section('Most Popular','Best selling',byPopular,'shop.html?section=most-popular')}
+  ${section('Kids & Toys','Kids goods',inCat('Kids & Toys'),'shop.html?mcat='+encodeURIComponent('Kids & Toys'))}
+  ${section('Bags','Bags & purses',inCat('Bags'),'shop.html?mcat=Bags')}
+  ${section('Clothes','Fashion',inCat('Clothes'),'shop.html?mcat=Clothes')}
+  ${section('Shoes','Shoes & sneakers',inCat('Shoes'),'shop.html?mcat=Shoes')}
+  ${section('Phones & Electronics','Phones, TVs & gadgets',inCat('Phones & Electronics'),'shop.html?mcat='+encodeURIComponent('Phones & Electronics'))}
+  ${section('Beauty & Hair','ML Hairline official store',inCat('Beauty & Hair'),'shop.html?mcat='+encodeURIComponent('Beauty & Hair'))}
+  ${section('Home','Home & kitchen',inCat('Home'),'shop.html?mcat=Home')}
   <section class="block mkt-sell-cta"><div><div class="eyebrow">Brands & companies</div><h2>Your shop. Your orders. Your dashboard.</h2>
-  <p>Register with strict KYC, post your goods, monitor only your own orders from new to delivered, and get paid by escrow release or direct payment. Commission by category from 5%.</p></div>
+  <p>Register with strict KYC, post your goods, monitor only your own orders, and get paid by escrow release or direct payment. Commission by category from 5%.</p></div>
   <a class="btn" href="sell.html">Start selling</a></section>
-  <div class="trust trust-row"><span>✓ Strict-KYC sellers</span><span>✓ Escrow available</span><span>✓ Seller or ML delivery</span><span>✓ Order tracking</span></div>
+  <div class="trust trust-row"><span>✓ Strict-KYC sellers</span><span>✓ Escrow available</span><span>✓ Seller or ML delivery</span><span>✓ Track with map</span></div>
  </div>`;
  initMotion(document);
 };
 
 /* ---------- Shop ---------- */
-let mf={q:'',mcat:'All',cat:'All',min:'',max:'',seller:'All',loc:'All',cond:'All',brand:'',sale:false,stock:false,sort:'featured'};
+let mf={q:'',mcat:'All',cat:'All',min:'',max:'',seller:'All',loc:'All',cond:'All',brand:'',sale:false,stock:false,sort:'featured',section:''};
 pageShop=function(){
  const params=new URLSearchParams(location.search);
  if(params.get('mcat'))mf.mcat=params.get('mcat');if(params.get('cat'))mf.cat=params.get('cat');
- if(params.get('q'))mf.q=params.get('q');if(params.get('sale'))mf.sale=true;if(params.get('seller'))mf.seller=params.get('seller');
+ if(params.get('q'))mf.q=params.get('q');if(params.get('sale'))mf.sale=true;if(params.get('seller'))mf.seller=params.get('seller');mf.section=params.get('section')||'';if(mf.section==='most-viewed')mf.sort='views';if(mf.section==='most-popular')mf.sort='popular';
  const locs=[...new Set(approvedProducts().map(p=>p.location_state).filter(Boolean))];
  const brands=[...new Set(approvedProducts().map(p=>p.brand).filter(Boolean))];
  app().innerHTML=`<div class="wrap"><div style="padding-top:34px"><div class="eyebrow">ML Marketplace</div><h1>Shop everything</h1>
  <p class="lede">Verified sellers, honest prices, red discount slash. Filter by category, price, seller, location and more.</p></div>
  <div class="toolbar"><div class="grow"><input type="search" id="mq" placeholder="Search products, brands, shops…" value="${esc(mf.q)}" aria-label="Search products"></div>
- <select id="msort" aria-label="Sort"><option value="featured">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="discount">Biggest discount</option><option value="name">Name A–Z</option></select>
+ <select id="msort" aria-label="Sort"><option value="featured">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="discount">Biggest discount</option><option value="name">Name A–Z</option><option value="views">Most viewed</option><option value="popular">Most popular</option></select>
  <button class="btn ghost sm mkt-filter-btn" type="button" onclick="document.getElementById('mkt-filters').classList.toggle('open')">Filters</button></div>
  <div class="mkt-shop"><aside id="mkt-filters" class="panel-card mkt-filters" aria-label="Filters">
   <h3>Filters</h3>
@@ -124,6 +133,8 @@ pageShop=function(){
   if(mf.sort==='high')list.sort((a,b)=>eff(b.price,b.sale_price)-eff(a.price,a.sale_price));
   if(mf.sort==='discount')list.sort((a,b)=>(1-eff(b.price,b.sale_price)/(b.price||1))-(1-eff(a.price,a.sale_price)/(a.price||1)));
   if(mf.sort==='name')list.sort((a,b)=>a.name.localeCompare(b.name));
+  if(mf.sort==='views')list.sort((a,b)=>(+(b.views??b.view_count??0))-(+(a.views??a.view_count??0)));
+  if(mf.sort==='popular')list.sort((a,b)=>(+(b.sold??b.sold_count??b.sales_count??0))-(+(a.sold??a.sold_count??a.sales_count??0))||(+b.rating||0)-(+a.rating||0));
   $('#mcount').textContent=list.length+' product'+(list.length===1?'':'s');
   $('#mgrid').innerHTML=list.length?list.map(mCard).join(''):'<div class="empty" style="grid-column:1/-1"><h3>No products match those filters</h3><p>Clear a filter, or ask ML Assistant / WhatsApp. New verified sellers are joining.</p><a class="btn" href="sell.html">Sell this on ML</a></div>';
   initMotion(document)};
@@ -132,7 +143,7 @@ pageShop=function(){
  bind('#f-min','min');bind('#f-max','max');bind('#f-seller','seller','change');bind('#f-loc','loc','change');
  bind('#f-cond','cond','change');bind('#f-brand','brand','change');bind('#f-sale','sale','change');bind('#f-stock','stock','change');
  $$('[data-preset]').forEach(b=>b.onclick=()=>{const[a,c]=b.dataset.preset.split('|');mf.min=a;mf.max=c;$('#f-min').value=a;$('#f-max').value=c;draw()});
- $('#f-clear').onclick=()=>{mf={q:'',mcat:'All',cat:'All',min:'',max:'',seller:'All',loc:'All',cond:'All',brand:'',sale:false,stock:false,sort:'featured'};pageShop()};
+ $('#f-clear').onclick=()=>{mf={q:'',mcat:'All',cat:'All',min:'',max:'',seller:'All',loc:'All',cond:'All',brand:'',sale:false,stock:false,sort:'featured',section:''};pageShop()};
  draw();
 };
 
@@ -154,7 +165,7 @@ pageCart=function(){
    <div class="row"><span>Delivery</span><span class="mut">Seller or ML — chosen at checkout</span></div>
    <div class="row grand"><span>Total before delivery</span><span>${money(cartTotal())}</span></div></div>
    <a class="btn" style="width:100%" href="checkout.html">Checkout</a>
-   <p class="mut small">Pay by ML escrow (released after delivery) or direct to seller. Pay Small Small stays available on eligible ML Hairline orders.</p></div></div>`
+   <p class="mut small">Pay by ML escrow (released after delivery) or direct to seller.</p></div></div>`
  :'<div class="empty"><h3>Your cart is empty</h3><a class="btn" href="shop.html">Shop marketplace</a></div>'}</div>`;
 };
 
@@ -300,10 +311,10 @@ function injectCheckout(){
   <p><b>Payment:</b></p>
   <label class="radio-card on"><input type="radio" name="mkt-payment" value="escrow" checked><span><b>ML escrow (recommended)</b><br><span class="mut">Pay ML; money is released to the seller after delivery is confirmed.</span></span></label>
   <label class="radio-card"><input type="radio" name="mkt-payment" value="direct"><span><b>Pay seller directly</b><br><span class="mut">You pay each seller directly. Keep your receipt.</span></span></label>
-  ${hasSeller?'<p class="mut small">Your order will be split by seller so each shop can monitor and fulfil only its own items. Pay Small Small applies to eligible ML Hairline official orders.</p>':''}`;
+  ${hasSeller?'<p class="mut small">Your order will be split by seller so each shop can monitor and fulfil only its own items.</p>':''}`;
  const btn=$('#co-btn');if(btn&&btn.parentNode)btn.parentNode.insertBefore(panel,btn);else form.appendChild(panel);
  form.addEventListener('submit',async e=>{
-  if(!hasSeller||co.method==='inst')return;
+  if(!hasSeller)return;
   e.preventDefault();e.stopImmediatePropagation();
   const err=$('#co-err');const n=$('#cn').value.trim(),ph=$('#cp').value.trim(),ci=$('#cci').value.trim(),a=$('#ca').value.trim();
   if(!n||!ph||!ci||!a){err.textContent='Please fill in your name, phone, city and address.';return}
@@ -337,61 +348,150 @@ function injectProduct(){
  host.appendChild(div);
 }
 
-/* ---------- Admin marketplace moderation ---------- */
+
+/* ---------- Track Order with map ---------- */
+pageTrack=function(){
+ const demo=new URLSearchParams(location.search).get('demo');
+ app().innerHTML=`<div class="wrap track-wrap"><div style="padding-top:30px"><div class="eyebrow">ML Marketplace tracking</div><h1>Track my order</h1>
+ <p class="lede">Enter your tracking number and phone. See seller → ML hub → you, ETA, timeline and escrow status.</p></div>
+ <div class="panel-card track-lookup"><form id="track-form"><div class="form-grid">
+ <div class="field"><label for="tc">Tracking number</label><input id="tc" required placeholder="ML-XXXXXX" value="${demo?'ML-DEMO':''}"></div>
+ <div class="field"><label for="tp">Phone number</label><input id="tp" type="tel" inputmode="tel" autocomplete="tel" required></div></div>
+ <button class="btn">Track order</button> <button class="btn ghost" type="button" id="track-demo">View example map</button>
+ <p class="mut" id="track-msg" role="status"></p></form></div><div id="track-res"></div></div>`;
+ const stages=['received','confirmed','packed','shipped','out_for_delivery','delivered'];
+ const stageIdx=st=>{const x=String(st||'received').toLowerCase().replace(/[\s-]+/g,'_');const i=stages.indexOf(x);return i<0?(x==='processing'?1:0):i};
+ const render=(o,example)=>{
+  const idx=stageIdx(o.status),pct=Math.round(idx/(stages.length-1)*100);
+  const escrow=o.escrow_status||(o.payment_method==='direct'?'direct':o.payment_method==='escrow'?'held':'');
+  const eta=o.eta||o.estimated_delivery||(idx>=5?'Delivered':idx>=4?'Arriving today':idx>=3?'Estimated 1–2 days':'ETA confirmed after dispatch');
+  $('#track-res').innerHTML=`<section class="track-layout">
+   <div class="panel-card track-map-card"><div class="row"><b>${example?'Example route — labelled demo':'Live order route'}</b><span class="pill">${esc(String(o.status||'received').replace(/_/g,' '))}</span></div>
+   <div class="track-map" role="img" aria-label="Map route from seller to ML hub to buyer">
+    <svg viewBox="0 0 640 360" preserveAspectRatio="none" aria-hidden="true"><path class="track-road" d="M70 285 C180 170 250 300 340 190 S520 90 575 80"/><path class="track-route" d="M70 285 C180 170 250 300 340 190 S520 90 575 80" style="stroke-dashoffset:${100-pct}"/></svg>
+    <span class="track-pin seller" style="left:8%;top:72%">🏪<b>Seller</b></span>
+    <span class="track-pin hub" style="left:50%;top:45%">ML<b>Hub</b></span>
+    <span class="track-pin buyer" style="left:87%;top:16%">📍<b>You</b></span>
+    <span class="track-rider" style="left:${8+pct*.79}%;top:${72-pct*.56}%">🛵</span>
+   </div><p class="mut small">${example?'Example only — real orders use seller, hub and delivery status from your order. Live rider GPS activates with the rider/logistics connection.':'Route position follows your order status. Live rider GPS activates with the rider/logistics connection.'}</p></div>
+   <div class="panel-card"><div class="row"><b>${esc(o.tracking_code||'Order')}</b><b>${o.total!=null?money(o.total):''}</b></div>
+   <p class="mut">ETA: <b>${esc(eta)}</b><br>Delivery: <b>${esc(o.delivery_method==='ml'?'ML delivers':o.delivery_method==='seller'?'Seller delivers':'Confirmed at checkout')}</b><br>
+   Payment: <b>${esc(o.payment_method||'escrow')}</b>${escrow?' · Escrow: <b>'+esc(escrow)+'</b>':''}</p>
+   <ol class="track-timeline">${stages.map((st,i)=>`<li class="${i<=idx?'on':''}"><span>${i<idx?'✓':i+1}</span><div><b>${esc(st.replace(/_/g,' '))}</b><small>${i<idx?'Completed':i===idx?'Current stage':'Pending'}</small></div></li>`).join('')}</ol>
+   ${o.items?`<p class="mut small">${(Array.isArray(o.items)?o.items:[]).map(it=>esc(it.name)+' x'+esc(it.qty||1)).join(', ')}</p>`:''}
+   ${escrow==='held'?`<button class="btn" id="confirm-delivery" type="button">I received my order — release escrow</button><p class="mut small" id="confirm-msg"></p>`:escrow==='released'?'<p class="note"><b>Escrow released ✓</b> Seller has been paid.</p>':''}
+   <p><a class="btn ghost sm" target="_blank" rel="noopener" href="${waLink('Hello ML Marketplace, I need help with order '+(o.tracking_code||''))}">Contact Customer Success</a></p>
+   </div></section>`;
+  const btn=$('#confirm-delivery');if(btn)btn.onclick=async()=>{btn.disabled=true;const m=$('#confirm-msg');
+   if(example){m.textContent='Example: in a real order this confirms delivery and releases escrow to the seller.';return}
+   try{await SB.rpc('buyer_confirm_delivery',{p_code:o.tracking_code});m.textContent='Delivery confirmed — escrow released ✓'}
+   catch(e){m.innerHTML='Confirm on WhatsApp so Customer Success can release escrow: <a target="_blank" rel="noopener" href="'+waLink('Hello ML Marketplace, I received order '+(o.tracking_code||'')+'. Please release escrow.')+'"><b>Confirm received</b></a>'}};
+ };
+ $('#track-demo').onclick=()=>render({tracking_code:'ML-DEMO',status:'out_for_delivery',total:85000,delivery_method:'ml',payment_method:'escrow',escrow_status:'held',items:[{name:'Example product',qty:1}]},true);
+ if(demo)$('#track-demo').click();
+ $('#track-form').addEventListener('submit',async e=>{e.preventDefault();const m=$('#track-msg');m.textContent='Checking…';
+  try{const r=await SB.rpc('track_order',{p_code:$('#tc').value.trim(),p_phone:$('#tp').value.trim()});const o=Array.isArray(r)?r[0]:r;
+   if(!o){m.textContent='We could not find an order with those details.';return}m.textContent='';render(o,false)}
+  catch(ex){m.textContent='Tracking is not available right now. Try the example map or message Customer Success.'}});
+};
+
+/* ---------- Super Admin: Verify Sellers & Products ---------- */
+let verifyCounts={sellers:0,products:0};
+async function refreshVerifyCounts(){
+ try{const a=await SB.select('sellers','select=id&kyc_status=eq.pending');verifyCounts.sellers=Array.isArray(a)?a.length:0}catch(e){}
+ try{const a=await SB.select('products','select=id&moderation_status=eq.pending');verifyCounts.products=Array.isArray(a)?a.length:0}catch(e){}
+ $$('.verify-badge').forEach(b=>{const n=verifyCounts.sellers+verifyCounts.products;b.textContent=n;b.hidden=!n});
+ return verifyCounts;
+}
 function injectAdmin(){
  const nav=document.querySelector('.admin-side nav');if(!nav||nav.dataset.mkt)return;nav.dataset.mkt='1';
- const g=document.createElement('div');g.className='admin-nav-group';
- g.innerHTML='<span>Marketplace</span><button data-mkt-sec="sellers">Sellers & KYC</button><button data-mkt-sec="moderation">Product moderation</button><button data-mkt-sec="commission">Commission</button>';
- nav.appendChild(g);
+ const g=document.createElement('div');g.className='admin-nav-group verify-nav';
+ g.innerHTML='<span>Marketplace</span><button class="verify-btn" data-mkt-sec="verify">✓ Verify Sellers & Products <span class="verify-badge" hidden>0</span></button><button data-mkt-sec="users">Users board</button><button data-mkt-sec="commission">Commission</button>';
+ nav.prepend(g);
  g.querySelectorAll('[data-mkt-sec]').forEach(b=>b.onclick=()=>{nav.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
   const side=$('#admin-side');if(side)side.classList.remove('open');const sc=$('#admin-scrim');if(sc)sc.hidden=true;
   adminMarketplace(b.dataset.mktSec)});
  const logo=document.querySelector('.admin-logo .ml-word');if(logo)logo.innerHTML='ML MARKETPLACE<em>.</em>';
+ refreshVerifyCounts();
+ const dashObs=setInterval(()=>{const main=$('#admin-main');if(main&&main.querySelector('h1')&&/Dashboard/.test(main.querySelector('h1').textContent)&&!main.querySelector('.verify-cta')){
+  main.querySelector('.admin-page-head')?.insertAdjacentHTML('afterend',`<div class="panel-card verify-cta"><div><h3>✓ Verify Sellers & Products</h3><p class="mut">Approve strict-KYC sellers and product uploads before they go live. <span class="verify-badge" hidden>0</span> pending.</p></div><button class="btn verify-btn" type="button" onclick="ML.openVerify()">Open verification queue</button></div>`);
+  refreshVerifyCounts();clearInterval(dashObs)}},500);setTimeout(()=>clearInterval(dashObs),10000);
 }
+ML.openVerify=()=>adminMarketplace('verify');
 async function adminMarketplace(sec){
  const main=$('#admin-main');if(!main)return;main.innerHTML='<p class="mut">Loading marketplace…</p>';
  await loadMarketplace();
  if(sec==='commission'){
-  main.innerHTML=`<div class="admin-page-head"><div><div class="eyebrow">ML Marketplace</div><h1>Commission by category</h1>
-  <p class="mut">Editable. Charged only when a seller sells.</p></div></div>
-  <form id="comm-form" class="panel-card"><div class="form-grid">
-  ${MCATS.map(c=>`<div class="field"><label>${esc(c[0])} (%)</label><input type="number" step="0.1" min="0" max="50" data-rate="${esc(c[0])}" value="${rates[c[0]]??8}"></div>`).join('')}
-  </div><p class="mut" id="comm-msg"></p><button class="btn">Save commission rates</button></form>`;
-  $('#comm-form').addEventListener('submit',async e=>{e.preventDefault();
-   $$('#comm-form [data-rate]').forEach(i=>{rates[i.dataset.rate]=+i.value||0});
+  main.innerHTML=`<div class="admin-page-head"><div><div class="eyebrow">ML Marketplace</div><h1>Commission by category</h1><p class="mut">Editable. Charged only when a seller sells.</p></div></div>
+  <form id="comm-form" class="panel-card"><div class="form-grid">${MCATS.map(c=>`<div class="field"><label>${esc(c[0])} (%)</label><input type="number" step="0.1" min="0" max="50" data-rate="${esc(c[0])}" value="${rates[c[0]]??8}"></div>`).join('')}</div>
+  <p class="mut" id="comm-msg"></p><button class="btn">Save commission rates</button></form>`;
+  $('#comm-form').addEventListener('submit',async e=>{e.preventDefault();$$('#comm-form [data-rate]').forEach(i=>{rates[i.dataset.rate]=+i.value||0});
    try{const s=await SB.select('settings','select=*&id=eq.1');const row=s[0]||{};const content={...(row.content||{}),marketplace_commission:rates};
     await SB.update('settings','id=eq.1',{content});DB.settings={...row,content};
     for(const[k,v]of Object.entries(rates)){try{await SB.rpc('set_commission_rule',{p_category:k,p_rate:v})}catch(x){}}
-    $('#comm-msg').textContent='Saved. New rates apply to new seller orders.';
-   }catch(ex){$('#comm-msg').textContent=ex.message}});
+    $('#comm-msg').textContent='Saved.'}catch(ex){$('#comm-msg').textContent=ex.message}});
   return;
  }
- if(sec==='moderation'){
-  let list=[];try{list=await SB.select('products','select=*&moderation_status=eq.pending&order=created_at.desc')}catch(e){}
-  main.innerHTML=`<div class="admin-page-head"><div><div class="eyebrow">ML Marketplace</div><h1>Product moderation</h1>
-  <p class="mut">${mktReady?'Seller listings waiting for approval.':'Run the marketplace SQL file to activate seller listings.'}</p></div></div>
-  ${list.length?list.map(p=>`<div class="panel-card mkt-order"><div class="row"><b>${esc(p.name)}</b><span>${money(eff(p.price,p.sale_price))}</span></div>
-   <div class="mut small">${esc(sellerName(p))} · ${esc(mcatOf(p))} · ${esc(p.condition||'New')}</div>
-   <div class="buy-row"><button class="btn sm" onclick="ML.moderateProduct('${esc(p.id)}','approved')">Approve</button>
-   <button class="btn ghost sm" onclick="ML.moderateProduct('${esc(p.id)}','rejected')">Reject</button></div></div>`).join('')
-   :'<div class="empty">No products waiting for moderation.</div>'}`;
+ if(sec==='users'){
+  let users=[],sellerRows=[];
+  try{users=await SB.select('profiles','select=*&order=created_at.desc')}catch(e){}
+  try{sellerRows=await SB.select('sellers','select=*&order=created_at.desc')}catch(e){}
+  main.innerHTML=`<div class="admin-page-head"><div><div class="eyebrow">Super Admin</div><h1>Users board</h1><p class="mut">Monitor customers and sellers. Suspend a seller shop instantly.</p></div></div>
+  <div class="panel-card table-wrap"><h3>Sellers</h3><table><thead><tr><th>Shop</th><th>Owner</th><th>Status</th><th></th></tr></thead><tbody>
+  ${sellerRows.map(x=>`<tr><td><b>${esc(x.shop_name||'')}</b><br><span class="mut small">${esc(x.category||'')} · ${esc(x.city||'')}, ${esc(x.state||'')}</span></td><td>${esc(x.owner_name||'')}<br><span class="mut small">${esc(x.phone||'')}</span></td><td><span class="pill">${esc(x.kyc_status||'pending')}</span></td>
+  <td>${x.kyc_status==='suspended'?`<button class="btn sm" onclick="ML.approveSeller('${esc(x.id)}','approved','users')">Reactivate</button>`:`<button class="btn ghost sm" onclick="ML.approveSeller('${esc(x.id)}','suspended','users')">Suspend</button>`}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">No sellers yet — run marketplace SQL and invite sellers to register.</td></tr>'}</tbody></table></div>
+  <div class="panel-card table-wrap" style="margin-top:16px"><h3>Customers</h3><table><thead><tr><th>Name</th><th>Contact</th><th>Joined</th></tr></thead><tbody>
+  ${users.map(u=>`<tr><td><b>${esc(u.full_name||'Customer')}</b></td><td>${esc(u.email||'')}<br><span class="mut small">${esc(u.phone||'')}</span></td><td>${u.created_at?esc(new Date(u.created_at).toLocaleDateString('en-NG')):''}</td></tr>`).join('')||'<tr><td colspan="3" class="mut">No customer profiles loaded.</td></tr>'}</tbody></table></div>`;
   return;
  }
- let list=[];try{list=await SB.select('sellers','select=*&order=created_at.desc')}catch(e){}
- main.innerHTML=`<div class="admin-page-head"><div><div class="eyebrow">ML Marketplace</div><h1>Sellers & strict KYC</h1>
- <p class="mut">${mktReady?'Approve only after verifying ID, business and bank details.':'Run the marketplace SQL file to activate seller registration.'}</p></div></div>
- ${list.length?list.map(s=>`<div class="panel-card mkt-order"><div class="row"><b>${esc(s.shop_name)}</b><span class="pill">${esc(s.kyc_status||'pending')}</span></div>
-  <div class="mut small">${esc(s.owner_name||'')} · ${esc(s.phone||'')} · ${esc(s.category||'')} · ${esc(s.city||'')}, ${esc(s.state||'')}</div>
-  <div class="mut small">CAC: ${esc(s.cac_number||'—')} · ID: ${esc(s.id_type||'')} · Bank: ${esc(s.bank_name||'')} · ${esc(s.bank_account_name||'')}</div>
-  <div class="buy-row"><button class="btn sm" onclick="ML.approveSeller('${esc(s.id)}','approved')">Approve KYC</button>
-  <button class="btn ghost sm" onclick="ML.approveSeller('${esc(s.id)}','rejected')">Reject</button></div></div>`).join('')
-  :'<div class="empty">No seller registrations yet.</div>'}`;
+ /* verify queue: sellers + products together */
+ let sellerRows=[],prodRows=[];
+ try{sellerRows=await SB.select('sellers','select=*&order=created_at.desc')}catch(e){}
+ try{prodRows=await SB.select('products','select=*&moderation_status=eq.pending&order=created_at.desc')}catch(e){}
+ const pendingSellers=sellerRows.filter(x=>(x.kyc_status||'pending')==='pending');
+ verifyCounts={sellers:pendingSellers.length,products:prodRows.length};refreshVerifyCounts();
+ main.innerHTML=`<div class="admin-page-head"><div><div class="eyebrow">Super Admin · Verification</div><h1>✓ Verify Sellers & Products</h1>
+ <p class="mut">${mktReady?'Approve strict KYC first, then approve each product upload before it shows publicly.':'Marketplace SQL not run yet — queues activate after the owner runs ML-MARKETPLACE-COMPLETE.sql.'}</p></div>
+ <span class="pill warn">${pendingSellers.length+prodRows.length} pending</span></div>
+ <div class="mkt-kpis"><div class="panel-card"><span>Sellers awaiting KYC</span><b>${pendingSellers.length}</b></div>
+ <div class="panel-card"><span>Products awaiting approval</span><b>${prodRows.length}</b></div>
+ <div class="panel-card"><span>Approved sellers</span><b>${sellerRows.filter(x=>x.kyc_status==='approved').length}</b></div>
+ <div class="panel-card"><span>Suspended</span><b>${sellerRows.filter(x=>x.kyc_status==='suspended').length}</b></div></div>
+ <section class="block"><h2>1 · Verify people uploading products (strict KYC)</h2>
+ ${pendingSellers.length?pendingSellers.map(x=>`<div class="panel-card mkt-order"><div class="row"><b>${esc(x.shop_name||'Shop')}</b><span class="pill warn">KYC pending</span></div>
+  <div class="mut small">${esc(x.owner_name||'')} · ${esc(x.phone||'')} · ${esc(x.email||'')} · ${esc(x.category||'')} · ${esc(x.city||'')}, ${esc(x.state||'')}</div>
+  <div class="mut small">CAC: ${esc(x.cac_number||'—')} · ID: ${esc(x.id_type||'—')} ${x.id_number?'('+esc(String(x.id_number).slice(0,3))+'•••)':''} · Bank: ${esc(x.bank_name||'—')} · ${esc(x.bank_account_name||'—')}</div>
+  <div class="buy-row"><button class="btn sm" onclick="ML.approveSeller('${esc(x.id)}','approved')">✓ Approve seller</button>
+  <button class="btn ghost sm" onclick="ML.approveSeller('${esc(x.id)}','rejected')">Reject</button>
+  <button class="btn ghost sm" onclick="ML.approveSeller('${esc(x.id)}','suspended')">Suspend</button></div></div>`).join('')
+  :'<div class="empty">No sellers waiting for KYC verification.</div>'}</section>
+ <section class="block"><h2>2 · Approve product uploads</h2>
+ ${prodRows.length?prodRows.map(x=>`<div class="panel-card mkt-order"><div class="row"><b>${esc(x.name||'Product')}</b><span>${money(eff(x.price,x.sale_price))}</span></div>
+  <div class="mut small">${esc(sellerName(x))} · ${esc(mcatOf(x))} · ${esc(x.condition||'New')} · ${esc(x.location_state||'')}</div>
+  ${x.image_url?`<img src="${esc(x.image_url)}" alt="" style="width:120px;height:120px;object-fit:cover;border-radius:14px;margin:10px 0">`:''}
+  <p class="mut small">${esc(x.description||'')}</p>
+  <div class="buy-row"><button class="btn sm" onclick="ML.moderateProduct('${esc(x.id)}','approved')">✓ Approve product</button>
+  <button class="btn ghost sm" onclick="ML.moderateProduct('${esc(x.id)}','rejected')">Reject</button>
+  <button class="btn ghost sm" onclick="ML.editPendingProduct('${esc(x.id)}')">Edit</button></div>
+  <form class="edit-pending" id="edit-${esc(x.id)}" hidden><div class="form-grid">
+   <div class="field"><label>Name</label><input name="name" value="${esc(x.name||'')}"></div>
+   <div class="field"><label>Category</label><select name="marketplace_category">${MCATS.map(c=>`<option ${mcatOf(x)===c[0]?'selected':''}>${esc(c[0])}</option>`).join('')}</select></div>
+   <div class="field"><label>Price (₦)</label><input name="price" type="number" min="1" value="${esc(x.price||'')}"></div>
+   <div class="field"><label>Sale price (₦)</label><input name="sale_price" type="number" min="0" value="${esc(x.sale_price||0)}"></div></div>
+   <div class="field"><label>Description</label><textarea name="description">${esc(x.description||'')}</textarea></div>
+   <button class="btn sm">Save edit</button> <span class="mut small"></span></form></div>`).join('')
+  :'<div class="empty">No product uploads waiting for approval.</div>'}</section>`;
+ $$('.edit-pending').forEach(f=>f.addEventListener('submit',async e=>{e.preventDefault();const id=f.id.replace('edit-','');const fd=new FormData(f);
+  const row={name:String(fd.get('name')||'').trim(),marketplace_category:String(fd.get('marketplace_category')||''),price:+fd.get('price')||0,sale_price:+fd.get('sale_price')||0,description:String(fd.get('description')||'').trim()};
+  try{await SB.update('products','id=eq.'+id,row);toast('Product updated');adminMarketplace('verify')}catch(ex){f.querySelector('span').textContent=ex.message}}));
 }
-ML.approveSeller=async(id,st)=>{try{await SB.rpc('admin_set_seller_kyc',{p_seller:id,p_status:st,p_notes:''});toast('Seller '+st);adminMarketplace('sellers')}catch(e){toast(e.message)}};
-ML.moderateProduct=async(id,st)=>{try{await SB.rpc('admin_moderate_product',{p_product:id,p_status:st});toast('Product '+st);adminMarketplace('moderation')}catch(e){toast(e.message)}};
+ML.editPendingProduct=id=>{const f=document.getElementById('edit-'+id);if(f){f.hidden=!f.hidden;if(!f.hidden)f.scrollIntoView({behavior:'smooth',block:'center'})}};
+ML.approveSeller=async(id,st,back)=>{try{await SB.rpc('admin_set_seller_kyc',{p_seller:id,p_status:st,p_notes:''});toast('Seller '+st);adminMarketplace(back||'verify')}catch(e){toast(e.message)}};
+ML.moderateProduct=async(id,st)=>{try{await SB.rpc('admin_moderate_product',{p_product:id,p_status:st});toast('Product '+st);adminMarketplace('verify')}catch(e){toast(e.message)}};
 
 const origAssist=assistAnswer;
 assistAnswer=function(qRaw){const q=String(qRaw||'').toLowerCase();
+ if(/pay small|instal|install|part payment/.test(q))return {text:'Payment is in full on ML Marketplace — ML escrow (released after delivery) or direct to seller.'};
  if(/sell|seller|open.*shop|register.*shop|post.*product|commission/.test(q))
   return {text:'Anybody can sell on ML Marketplace: register your brand/company with strict KYC, ML approves your shop, then post goods and monitor only your own orders in Seller Centre. Commission is by category from 5%.',html:'<a class="btn sm" href="sell.html">Sell on ML</a> <a class="btn ghost sm" href="seller.html">Seller Centre</a>'};
  if(/escrow/.test(q))return {text:'Escrow: you pay ML Marketplace, we hold the money and release it to the seller after delivery is confirmed. You can also choose to pay the seller directly at checkout.'};
@@ -410,7 +510,7 @@ renderPage=async function(){
  if(page==='admin')injectAdmin();
 };
 document.addEventListener('DOMContentLoaded',()=>{
- if(document.body.dataset.page==='admin'){const t=setInterval(()=>{injectAdmin();if(document.querySelector('.admin-side nav'))clearInterval(t)},400);setTimeout(()=>clearInterval(t),8000)}
+ if(document.body.dataset.page==='admin'){setInterval(injectAdmin,700)}
 });
 window.MLMkt={loadMarketplace,cartGroups,rates:()=>rates,sellers:()=>sellers,ready:()=>mktReady};
 })();

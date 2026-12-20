@@ -80,3 +80,13 @@ saved pending on-device with WhatsApp onboarding; no fake listings are shown.
 
 ## v11 (2026-12-20, owner chosen)
 - Royal Navy + Amber palette live: white dominant, navy #0B2A5B structure, blue #155EEF accents, amber #F59E0B CTA, red discount-only, dark-navy dark mode. Green brand removed; WhatsApp keeps its own green.
+
+## v12 (2026-12-20, owner approved)
+Dense grouped homepage (Most Viewed, Most Popular, Kids & Toys, Bags, Clothes,
+Shoes, Phones & Electronics, Beauty & Hair, Home; See-all per section;
+phone 2 / laptop 4 / desktop 6 columns), Track Order map (seller → ML hub →
+buyer, ETA, timeline, escrow confirm; example route labelled, live GPS needs
+rider/logistics connection), instalments/Pay Small Small removed completely
+from UI (legacy orders archive/read-only; pay-small-small.html redirects to
+shop), and prominent Super Admin “Verify Sellers & Products” queue with
+pending badges, KYC/product approve-reject-edit and users board suspend.

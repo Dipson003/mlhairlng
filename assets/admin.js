@@ -3,7 +3,7 @@
 const {SB,esc,money,toast,waLink,logoHTML,logoMark}=window.ML;const fmtDate=window.ML.fmtDate||(d=>new Date(d).toLocaleDateString('en-NG',{day:'numeric',month:'short',year:'numeric'}));
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let section='dashboard',cache={};
-const SECTIONS=[['dashboard','Dashboard'],['products','Products'],['categories','Categories'],['orders','Orders'],['installments','Instalments'],['payments','Payments'],['customers','Customers'],['promos','Promos'],['testimonials','Reviews'],['posts','Hair Journal'],['hero_slides','Hero slides'],['ml_status','ML Status'],['assistant','ML Assistant'],['transformations','Transformations'],['brands','Brands'],['subscribers','Subscribers'],['pages','Policies / Pages'],['settings','Settings']];
+const SECTIONS=[['dashboard','Dashboard'],['products','Products'],['categories','Categories'],['orders','Orders'],['payments','Payments'],['customers','Customers'],['promos','Promos'],['testimonials','Reviews'],['posts','Hair Journal'],['hero_slides','Hero slides'],['ml_status','ML Status'],['assistant','ML Assistant'],['transformations','Transformations'],['brands','Brands'],['subscribers','Subscribers'],['pages','Policies / Pages'],['settings','Settings']];
 const FIELDS={
  products:[['name','Name','text'],['category','Category','text'],['price','Price (₦)','number'],['sale_price','Sale price (₦, 0 = none)','number'],['description','Short description','textarea'],['long_description','Long description','textarea'],['image_url','Main image URL','image'],['tag','Tag','text'],['brand','Brand','text'],['sections','Sections (trending,new,best,featured)','text'],['in_stock','In stock','checkbox']],
  categories:[['name','Name','text'],['description','Description','textarea'],['image_url','Image URL','image']],
@@ -47,7 +47,7 @@ function loginView(){
   try{await SB.signIn($('#e').value.trim(),$('#p').value);await boot()}catch(ex){$('#err').textContent=ex.message;btn.disabled=false;btn.textContent='Log in to admin'}});
 }
 function shell(){
- const groups=[['Overview',['dashboard']],['Sell',['products','categories','orders','installments','payments','customers','promos']],['Content',['ml_status','assistant','testimonials','posts','hero_slides','transformations','brands','pages']],['Store',['subscribers','settings']]];
+ const groups=[['Overview',['dashboard']],['Sell',['products','categories','orders','payments','customers','promos']],['Content',['ml_status','assistant','testimonials','posts','hero_slides','transformations','brands','pages']],['Store',['subscribers','settings']]];
  const label=id=>(SECTIONS.find(x=>x[0]===id)||[])[1]||id;
  const user=SB.user()||{};
  $('#admin-app').innerHTML=`<div class="admin-shell"><div class="admin-scrim" id="admin-scrim" hidden></div><aside class="admin-side" id="admin-side">
@@ -74,15 +74,13 @@ function shell(){
 const main=()=>$('#admin-main');
 async function rows(table,q){try{const d=await SB.select(table,q||'select=*&order=created_at.desc');cache[table]=d||[];return cache[table]}catch(e){main().innerHTML=`<div class="note">Could not load ${esc(table)}: ${esc(e.message)}</div>`;return[]}}
 async function render(){
- ({dashboard:viewDashboard,orders:viewOrders,installments:viewInstallments,payments:viewPayments,customers:viewCustomers,subscribers:viewSubscribers,settings:viewSettings,ml_status:viewStatuses,assistant:viewAssistant}[section]||(()=>viewCrud(section)))();
+ ({dashboard:viewDashboard,orders:viewOrders,payments:viewPayments,customers:viewCustomers,subscribers:viewSubscribers,settings:viewSettings,ml_status:viewStatuses,assistant:viewAssistant}[section]||(()=>viewCrud(section)))();
 }
 async function viewDashboard(){
  let stats={};try{stats=await SB.rpc('admin_stats')||{}}catch(e){}
- const [orders,pays,insts,products]=await Promise.all([rows('orders'),rows('payments','select=*&status=eq.pending&order=created_at.desc'),rows('installments','select=*&status=neq.paid&order=due_date.asc'),rows('products')]);
+ const [orders,pays,products]=await Promise.all([rows('orders'),rows('payments','select=*&status=eq.pending&order=created_at.desc'),rows('products')]);
  let statuses=[];try{const r=await SB.select('settings','select=*&id=eq.1');statuses=((r[0]||{}).content||{}).ml_statuses||[]}catch(e){}
  const today=new Date();const todayStr=today.toISOString().slice(0,10);
- const overdue=insts.filter(x=>x.due_date<todayStr);
- const dueSoon=insts.filter(x=>x.due_date>=todayStr);
  const revenue=orders.filter(o=>o.status!=='cancelled').reduce((a,o)=>a+(+o.paid||0),0);
  const outstanding=orders.filter(o=>o.status!=='cancelled').reduce((a,o)=>a+Math.max(0,(+o.total||0)-(+o.paid||0)),0);
  const lowStock=products.filter(p=>p.in_stock===false);
@@ -90,23 +88,22 @@ async function viewDashboard(){
   const dayOrders=orders.filter(o=>String(o.created_at||'').slice(0,10)===key);
   return {label:d.toLocaleDateString('en-NG',{weekday:'short'}),orders:dayOrders.length,value:dayOrders.reduce((a,o)=>a+(+o.paid||0),0)}});
  const maxV=Math.max(1,...days.map(d=>d.value));
- const bell=$('#admin-bell-badge');if(bell){const n=pays.length+overdue.length;bell.hidden=!n;bell.textContent=n}
+ const bell=$('#admin-bell-badge');if(bell){const n=pays.length;bell.hidden=!n;bell.textContent=n}
  main().innerHTML=`<div class="admin-page-head"><div><div class="eyebrow">ML Hairline admin</div><h1>Dashboard</h1><p class="mut">Real store numbers from Supabase — what needs your attention today.</p></div>
  <span class="admin-date">${today.toLocaleDateString('en-NG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</span></div>
  <div class="stat-grid admin-kpis">
  <div class="stat"><span class="mut">Orders</span><b>${stats.orders??orders.length}</b><small>${orders.filter(o=>String(o.created_at||'').slice(0,10)===todayStr).length} today</small></div>
  <div class="stat"><span class="mut">Collected (paid)</span><b>${money(revenue)}</b><small>${money(outstanding)} outstanding</small></div>
  <div class="stat"><span class="mut">Payments to verify</span><b>${stats.to_verify??pays.length}</b><small>Receipts waiting</small></div>
- <div class="stat"><span class="mut">Overdue instalments</span><b>${stats.overdue??overdue.length}</b><small>${dueSoon.length} upcoming</small></div></div>
+ <div class="stat"><span class="mut">Products</span><b>${products.length}</b><small>${lowStock.length} out of stock</small></div></div>
  <div class="admin-dash-grid">
  <div class="panel-card admin-chart-card"><div class="row"><h3>Collected — last 7 days</h3><span class="pill">${money(days.reduce((a,d)=>a+d.value,0))}</span></div>
  ${days.some(d=>d.value>0)?`<div class="admin-chart" role="img" aria-label="Bar chart of collected payments for the last seven days">${days.map(d=>`<div class="admin-bar-wrap"><span class="admin-bar-val">${d.value?money(d.value):''}</span><i class="admin-bar" style="height:${Math.max(4,d.value/maxV*100)}%"></i><small>${d.label}</small><small class="mut">${d.orders} order${d.orders===1?'':'s'}</small></div>`).join('')}</div>`:'<p class="mut">No collected payments recorded in the last 7 days yet. The chart will fill from real orders.</p>'}</div>
  <div class="panel-card"><h3>Needs action</h3>
  <div class="row"><span>Receipts waiting</span><b>${pays.length}</b></div>
- <div class="row"><span>Overdue instalments</span><b>${overdue.length}</b></div>
  <div class="row"><span>Out of stock products</span><b>${lowStock.length}</b></div>
  <div class="row"><span>ML Status updates</span><b>${Array.isArray(statuses)?statuses.filter(x=>x.active!==false).length:0} active</b></div>
- <p><button class="btn sm" onclick="MLAdmin.go('payments')">Verify payments</button> <button class="btn ghost sm" onclick="MLAdmin.go('installments')">Instalments</button></p>
+ <p><button class="btn sm" onclick="MLAdmin.go('payments')">Verify payments</button> </p>
  <p><button class="btn ghost sm" onclick="MLAdmin.go('ml_status')">Update ML Status</button> <button class="btn ghost sm" onclick="MLAdmin.go('assistant')">ML Assistant</button></p></div></div>
  <div class="panel-card table-wrap" style="margin-top:20px"><div class="row"><h3>Recent orders</h3><button class="btn ghost sm" onclick="MLAdmin.go('orders')">Open orders</button></div>
  <table><thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Total / paid</th><th>Status</th></tr></thead><tbody>
@@ -177,8 +174,7 @@ async function orderDetail(o){
  <p>${(Array.isArray(o.items)?o.items:[]).map(it=>esc(it.name)+(it.opt?' ('+esc(it.opt)+')':'')+' x'+esc(it.qty||it.qt||1)).join('<br>')}</p>
  <div class="row"><span>Total</span><b>${money(o.total)}</b></div><div class="row"><span>Paid</span><b>${money(o.paid||0)}</b></div>
  <div class="row"><span>Balance</span><b>${money(Math.max(0,(+o.total)-(+o.paid||0)))}</b></div>
- ${insts.length?`<h3>Instalment schedule</h3><div class="table-wrap"><table><thead><tr><th>Payment</th><th>Due</th><th>Amount</th><th>Paid</th><th>Status</th></tr></thead><tbody>
- ${insts.map(x=>`<tr><td>${x.seq===0?'Deposit':'Payment '+x.seq}</td><td>${fmtDate(x.due_date)}</td><td>${money(x.amount)}</td><td>${money(x.paid||0)}</td><td>${esc(x.status)}</td></tr>`).join('')}</tbody></table></div>`:''}
+ ${insts.length?'<p class="note">Archived legacy order — read only.</p>':''}
  ${pays.length?`<h3>Payments</h3>${pays.map(p=>`<div class="row"><span>${fmtDate(p.created_at)} · ${esc(p.method||'')} ${esc(p.reference||'')}</span><span><b>${money(p.amount)}</b> <span class="pill">${esc(p.status||'')}</span></span></div>`).join('')}`:''}
  <div class="form-grid" style="margin-top:16px"><div class="field"><label>Update status</label><select id="ostatus">
  ${['received','processing','shipped','delivered','cancelled'].map(s=>`<option ${s===o.status?'selected':''}>${s}</option>`).join('')}</select></div>
@@ -227,80 +223,6 @@ async function undoPayment(pay){
   try{await SB.rpc('reverse_payment',{p_payment:pay.id,p_reason:reason});closeSheet();toast('Payment reversed — balances updated');render()}
   catch(ex){$('#undo-err').textContent=ex.message||'Could not undo payment';btn.disabled=false;btn.textContent='Undo this payment'}});
 }
-async function confirmSheet(row,pending){
- const o=row.orders||{};const due=Math.max(0,(+row.amount)-(+row.paid||0));
- const remaining=Math.max(0,(+o.total||0)-(+o.paid||0));
- const today=new Date().toISOString().slice(0,10);
- const wrap=openSheet(`<div class="row"><h2 style="margin:0">Confirm payment</h2><button class="btn ghost sm" type="button" data-x>✕</button></div>
- <p><b>${esc(o.customer_name||'Customer')}</b> <span class="mut">${esc(o.tracking_code||'')}</span><br>
- <span class="mut small">${row.seq===0?'Deposit':'Payment '+row.seq} · due ${fmtDate(row.due_date)} · ${money(due)} left on this instalment</span></p>
- <div class="admin-plan-totals"><span>Total<b>${money(o.total||0)}</b></span><span>Paid so far<b>${money(o.paid||0)}</b></span><span>Remaining<b>${money(remaining)}</b></span></div>
- ${pending?`<div class="note"><b>Receipt uploaded:</b> ${money(pending.amount)}${pending.reference?' · '+esc(pending.reference):''}
- ${pending.proof_path?' <button class="btn ghost sm" type="button" id="cf-proof">View receipt</button>':''}<br><span class="mut small">Confirming will verify this uploaded receipt.</span></div>`:''}
- <form id="confirm-form">
- <div class="form-grid">
- <div class="field"><label for="cf-amt">Actual amount paid (₦)</label><input id="cf-amt" type="number" inputmode="numeric" min="1" max="${remaining||due}" step="any" required value="${pending?esc(pending.amount):due}"></div>
- <div class="field"><label for="cf-date">Date paid</label><input id="cf-date" type="date" required value="${today}"></div>
- <div class="field"><label for="cf-method">Method</label><select id="cf-method">
- ${['transfer','cash','pos'].map(m=>`<option value="${m}" ${pending&&pending.method===m?'selected':''}>${m==='transfer'?'Bank transfer':m.toUpperCase()}</option>`).join('')}</select></div>
- <div class="field"><label for="cf-ref">Reference</label><input id="cf-ref" value="${esc(pending?pending.reference||'':'')}" placeholder="Transfer reference / sender name"></div>
- </div>
- <div class="field"><label for="cf-note">Note</label><textarea id="cf-note" placeholder="Optional note for the ledger"></textarea></div>
- <p class="mut small">Part-payment is fine — enter what the buyer actually paid. The buyer will see the new paid so far and remaining balance.</p>
- <p class="mut small" id="cf-err" role="alert" style="color:var(--danger)"></p>
- <button class="btn" style="width:100%">Confirm payment</button></form>`);
- wrap.querySelector('[data-x]').onclick=closeSheet;
- const proofBtn=wrap.querySelector('#cf-proof');
- if(proofBtn)proofBtn.onclick=async()=>{const u=await proofLink(pending.proof_path);if(u)window.open(u,'_blank');else toast('Could not open receipt')};
- wrap.querySelector('#confirm-form').addEventListener('submit',async e=>{e.preventDefault();
-  const amt=+$('#cf-amt').value;
-  if(!(amt>0)){$('#cf-err').textContent='Enter the amount paid.';return}
-  if(remaining>0&&amt>remaining){$('#cf-err').textContent='Amount is more than the remaining balance ('+money(remaining)+').';return}
-  const btn=e.target.querySelector('button.btn');btn.disabled=true;btn.textContent='Confirming…';
-  try{
-   if(pending){await SB.rpc('confirm_payment',{p_payment:pending.id,p_amount:amt})}
-   else{const note=[$('#cf-note').value.trim(),'Paid date: '+$('#cf-date').value].filter(Boolean).join(' · ');
-    await SB.rpc('record_payment',{p_order:row.order_id,p_amount:amt,p_method:$('#cf-method').value,p_reference:$('#cf-ref').value.trim(),p_note:note})}
-   closeSheet();toast('Payment confirmed — buyer balance updated');render();
-  }catch(ex){$('#cf-err').textContent=ex.message||'Could not confirm payment';btn.disabled=false;btn.textContent='Confirm payment'}});
-}
-async function viewInstallments(){
- let list=[],pays=[];
- try{[list,pays]=await Promise.all([
-  SB.select('installments','select=*,orders(tracking_code,customer_name,phone,status,total,paid)&order=due_date.asc&limit=500'),
-  SB.select('payments','select=*,orders(tracking_code,customer_name)&order=created_at.desc&limit=200')])}catch(e){toast(e.message)}
- const today=new Date().toISOString().slice(0,10);
- const unpaid=list.filter(x=>x.status!=='paid');
- const groups=[['Overdue',unpaid.filter(x=>x.due_date<today)],['Due today',unpaid.filter(x=>x.due_date===today)],['Coming up',unpaid.filter(x=>x.due_date>today)]];
- const plans={};list.forEach(x=>{if(!plans[x.order_id])plans[x.order_id]={order:x.orders||{},rows:[]};plans[x.order_id].rows.push(x)});
- const latestVerified={};pays.filter(p=>p.status==='verified').forEach(p=>{if(!latestVerified[p.order_id])latestVerified[p.order_id]=p});
- const pendingByOrder={};pays.filter(p=>p.status==='pending').forEach(p=>{if(!pendingByOrder[p.order_id])pendingByOrder[p.order_id]=p});
- const planCards=Object.entries(plans).map(([oid,plan])=>{
-  const o=plan.order,total=+o.total||0,paid=+o.paid||0,remaining=Math.max(0,total-paid);
-  const pct=total?Math.min(100,Math.round(paid/total*100)):0;
-  const next=plan.rows.filter(x=>x.status!=='paid').sort((a,b)=>a.due_date<b.due_date?-1:1)[0];
-  const ready=total>0&&remaining===0&&!['shipped','delivered','cancelled'].includes(o.status);
-  const last=latestVerified[oid];
-  return `<div class="panel-card admin-plan-card"><div class="row"><span><b>${esc(o.customer_name||'Customer')}</b> <span class="mut">${esc(o.tracking_code||'')}</span></span>
-  <span class="pill ${ready?'':'warn'}">${ready?'Ready to release':esc(o.status||'in progress')}</span></div>
-  <div class="admin-plan-totals"><span>Total<b>${money(total)}</b></span><span>Paid so far<b>${money(paid)}</b></span><span>Remaining<b>${money(remaining)}</b></span></div>
-  <div class="progress" aria-label="${pct}% paid"><i style="width:${pct}%"></i></div>
-  <p class="mut small" style="margin:6px 0">${pct}% paid · ${next?'Next due: '+money(Math.max(0,(+next.amount)-(+next.paid||0)))+' on '+fmtDate(next.due_date):'No payment due'}</p>
-  ${last?`<button class="btn ghost sm" data-undo="${esc(last.id)}">Undo last payment (${money(last.amount)})</button>`:''}</div>`}).join('');
- main().innerHTML=`<h1>Instalments</h1><p class="mut">Confirm what a buyer has paid — part-payments included — and their paid so far / remaining balance updates immediately. Remind on WhatsApp with one tap.</p>
- ${planCards?`<section class="block" style="padding:10px 0"><h2>Plans (${Object.keys(plans).length})</h2><div class="admin-plan-grid">${planCards}</div></section>`:''}
- ${groups.map(g=>`<section class="block" style="padding:18px 0"><h2>${g[0]} (${g[1].length})</h2>
- <div class="panel-card">${g[1].map(x=>{const o=x.orders||{};const phone=String(o.phone||'').replace(/\D/g,'').replace(/^0/,'234');
-  const bal=Math.max(0,(+x.amount)-(+x.paid||0));
-  const text=`Hello ${o.customer_name||''}, a friendly reminder from ML Hairline: your ${x.seq===0?'deposit':'payment '+x.seq} of ${money(bal)} for order ${o.tracking_code||''} is due on ${fmtDate(x.due_date)}. Please pay and upload your receipt in your account. Thank you!`;
-  return `<div class="admin-inst-row"><span><b>${esc(o.customer_name||'')}</b> <span class="mut">${esc(o.tracking_code||'')}</span><br>
-  <span class="mut small">${x.seq===0?'Deposit':'Payment '+x.seq} · due ${fmtDate(x.due_date)}${+x.paid>0?' · part-paid '+money(x.paid)+' of '+money(x.amount):''}</span></span>
-  <span class="admin-inst-actions"><b>${money(bal)}</b>
-  <button class="btn sm" data-confirm-inst="${esc(x.id)}">Confirm payment</button>
-  <a class="btn wa sm" target="_blank" rel="noopener" href="https://wa.me/${phone}?text=${encodeURIComponent(text)}">Remind</a></span></div>`}).join('')||'<p class="mut">None.</p>'}</div></section>`).join('')}`;
- $$('[data-confirm-inst]').forEach(b=>b.onclick=()=>{const row=list.find(x=>String(x.id)===b.dataset.confirmInst);if(row)confirmSheet(row,pendingByOrder[row.order_id])});
- $$('[data-undo]').forEach(b=>b.onclick=()=>undoPayment(pays.find(p=>String(p.id)===b.dataset.undo)));
-}
 async function proofLink(path){
  try{const r=await SB.req('/storage/v1/object/sign/payment-proofs/'+path,{method:'POST',body:JSON.stringify({expiresIn:3600})});
   return CFG_URL()+'/storage/v1'+(r.signedURL||r.signedUrl||'')}catch(e){return null}
@@ -326,14 +248,12 @@ async function viewPayments(){
 }
 async function viewCustomers(){
  const list=await rows('profiles','select=*&order=created_at.desc&limit=200');
- main().innerHTML=`<h1>Customers</h1><p class="mut">Approve trusted customers for Pay Small Small here.</p>
- <div class="panel-card table-wrap"><table><thead><tr><th>Customer</th><th>Contact</th><th>Instalments</th><th></th></tr></thead><tbody>
+ main().innerHTML=`<h1>Customers</h1><p class="mut">Registered customers. Seller verification is in Marketplace → Verify Sellers & Products.</p>
+ <div class="panel-card table-wrap"><table><thead><tr><th>Customer</th><th>Contact</th><th>Account</th><th></th></tr></thead><tbody>
  ${list.map(c=>`<tr><td><b>${esc(c.full_name||'Customer')}</b></td><td>${esc(c.email||'')}<br><span class="mut small">${esc(c.phone||'')}</span></td>
- <td>${c.instalment_ok?'<span class="pill">Approved</span>':'<span class="pill warn">Not approved</span>'}</td>
- <td><button class="btn ${c.instalment_ok?'ghost':''} sm" data-inst="${esc(c.id)}" data-ok="${c.instalment_ok?'0':'1'}">${c.instalment_ok?'Revoke':'Approve instalments'}</button></td></tr>`).join('')||'<tr><td colspan="4" class="mut">No customers yet.</td></tr>'}
+ <td><span class="pill">Customer</span></td>
+ <td></td></tr>`).join('')||'<tr><td colspan="4" class="mut">No customers yet.</td></tr>'}
  </tbody></table></div>`;
- $$('[data-inst]').forEach(b=>b.onclick=async()=>{
-  try{await SB.rpc('set_instalment_ok',{p_user:b.dataset.inst,p_ok:b.dataset.ok==='1'});toast('Customer updated');render()}catch(e){toast(e.message)}});
 }
 async function viewSubscribers(){
  const list=await rows('subscribers');
@@ -360,11 +280,10 @@ async function viewStatuses(){
   const firstImg=(prods[0]||{}).image_url||((hero||[]).find(h=>h&&h.image_url)||{}).image_url||'';
   list=[{id:'new-in',label:'New In',caption:'Fresh units just landed at ML Hairline. Tap to shop the latest hair.',image_url:firstImg,link:'shop.html',active:true,sort:1}];
   (cats||[]).slice(0,4).forEach((c,i)=>list.push({id:'cat-'+String(c.name||i).toLowerCase().replace(/[^a-z0-9]+/g,'-'),label:c.name,caption:'Shop the '+c.name+' collection — real photos, honest naira prices.',image_url:c.image_url||firstImg,link:'shop.html?cat='+encodeURIComponent(c.name),active:true,sort:i+2}));
-  list.push({id:'pay-small-small',label:'Pay Small Small',caption:'Start with a deposit and finish at your pace. Approved customers, no interest added by ML Hairline.',image_url:(prods[1]||prods[0]||{}).image_url||firstImg,link:'pay-small-small.html',active:true,sort:99});
  }else{
   list=content.ml_statuses.map((x,i)=>({id:String(x.id||('status-'+Date.now()+'-'+i)),label:x.label||'',caption:x.caption||'',image_url:x.image_url||'',link:x.link||'shop.html',active:x.active!==false,sort:+x.sort||i+1})).sort((a,b)=>a.sort-b.sort);
  }
- const linkOptions=['shop.html','collections.html','pay-small-small.html','journal.html','account.html',...(cats||[]).map(c=>'shop.html?cat='+encodeURIComponent(c.name))];
+ const linkOptions=['shop.html','collections.html','journal.html','account.html',...(cats||[]).map(c=>'shop.html?cat='+encodeURIComponent(c.name))];
  const draw=()=>{
   main().innerHTML=`<div class="row"><h1>ML Status</h1><button class="btn sm" id="st-add">+ Add status</button></div>
   <p class="mut" style="max-width:760px">These are the status circles customers tap on the homepage (like WhatsApp status). Edit label, caption, photo and shop link, switch a status off to hide it, then <b>Save statuses</b>. ${seeded?'Showing starter statuses from your collections — save once to make them yours.':''}</p>
@@ -380,7 +299,7 @@ async function viewStatuses(){
       <input type="file" accept="image/*" data-st-upload="${i}" style="margin-top:8px"><span class="mut small">Upload a photo — it replaces the URL above.</span></div>
      <div class="field"><label>Shop link (button opens this page)</label><input name="link" value="${esc(x.link)}" list="st-links">
       <datalist id="st-links">${linkOptions.map(l=>`<option value="${esc(l)}">`).join('')}</datalist>
-      <span class="mut small">Examples: shop.html · pay-small-small.html · shop.html?cat=Luxury</span></div>
+      <span class="mut small">Examples: shop.html · sell.html · shop.html?cat=Luxury</span></div>
      <div class="field"><label>Active (visible on homepage)</label><input name="active" type="checkbox" ${x.active?'checked':''} style="width:22px;height:22px"></div>
     </div>
     <button type="button" class="btn ghost sm" data-st-up="${i}" ${i===0?'disabled':''}>↑ Move up</button>
@@ -430,10 +349,10 @@ async function viewAssistant(){
  let row={};try{const r=await SB.select('settings','select=*&id=eq.1');row=r[0]||{}}catch(e){main().innerHTML=`<div class="note">Could not load settings: ${esc(e.message)}</div>`;return}
  const a=((row.content||{}).ml_assistant)||{};
  const faqs=Array.isArray(a.faqs)?a.faqs:[];
- main().innerHTML=`<h1>ML Assistant</h1><p class="mut" style="max-width:780px">Customer centre on the store: answers prices, delivery, Pay Small Small and tracking from real store data, recommends units by budget, and hands over to WhatsApp. Add your own FAQ answers below — if a customer question contains your keyword, the assistant uses your answer.</p>
+ main().innerHTML=`<h1>ML Assistant</h1><p class="mut" style="max-width:780px">Customer centre on the store: answers prices, delivery, escrow and tracking from real store data, recommends units by budget, and hands over to WhatsApp. Add your own FAQ answers below — if a customer question contains your keyword, the assistant uses your answer.</p>
  <form id="assist-settings" class="panel-card" style="max-width:860px">
  <div class="field"><label>Assistant on</label><input id="a-on" type="checkbox" ${a.on!==false?'checked':''} style="width:22px;height:22px"></div>
- <div class="field"><label>Greeting</label><textarea id="a-greeting">${esc(a.greeting||'Hello, welcome to ML Hairline. I can recommend a unit, explain Pay Small Small, delivery and prices — or connect you to our team on WhatsApp.')}</textarea></div>
+ <div class="field"><label>Greeting</label><textarea id="a-greeting">${esc(a.greeting||'Hello, welcome to ML Hairline. I can recommend a unit, explain escrow, delivery and prices — or connect you to our team on WhatsApp.')}</textarea></div>
  <h3>Your FAQ answers</h3><p class="mut small">One per line: keyword = answer. Example: <b>glueless = Yes, our HD lace units can be worn glueless.</b></p>
  <div class="field"><textarea id="a-faqs" style="min-height:160px" placeholder="keyword = answer">${esc(faqs.map(f=>f.q+' = '+f.a).join('\n'))}</textarea></div>
  <div class="note"><b>Phase 2 (later):</b> a true AI model through a secure backend (Supabase Edge Function + AI API key kept server-side), trained only on ML Hairline knowledge, with WhatsApp handoff. Never put an AI key in the website code.</div>
@@ -460,12 +379,6 @@ async function viewSettings(){
  <div class="field"><label>Bank</label><input id="s-bank" value="${esc(bank.bank||'')}"></div>
  <div class="field"><label>Account name</label><input id="s-holder" value="${esc(bank.holder||'')}"></div>
  <div class="field"><label>Account number</label><input id="s-number" value="${esc(bank.number||'')}"></div></div>
- <h3>Pay Small Small</h3><div class="form-grid">
- <div class="field"><label>Instalments on</label><input id="s-inst-on" type="checkbox" ${inst.on?'checked':''} style="width:22px;height:22px"></div>
- <div class="field"><label>Minimum order (₦)</label><input id="s-inst-min" type="number" value="${esc(inst.min??10000)}"></div>
- <div class="field"><label>Minimum deposit (%)</label><input id="s-inst-dep" type="number" value="${esc(inst.dep??30)}"></div>
- <div class="field"><label>Max weekly payments</label><input id="s-inst-wk" type="number" value="${esc(inst.wk??8)}"></div>
- <div class="field"><label>Max monthly payments</label><input id="s-inst-mo" type="number" value="${esc(inst.mo??6)}"></div></div>
  <h3>Delivery fees (₦ by state)</h3><div class="form-grid">
  ${['Ogun','Lagos','Oyo','Ondo','Osun','Ekiti'].map(st=>`<div class="field"><label>${st}</label><input type="number" data-fee="${st}" value="${esc(fees[st]??'')}"></div>`).join('')}</div>
  <h3>Popup</h3><div class="form-grid">
@@ -477,7 +390,6 @@ async function viewSettings(){
  $('#settings-form').addEventListener('submit',async e=>{e.preventDefault();
   const newFees={};$$('[data-fee]').forEach(i=>{if(i.value!=='')newFees[i.dataset.fee]=+i.value});
   const content=Object.assign({},c,{bank:{bank:$('#s-bank').value.trim(),holder:$('#s-holder').value.trim(),number:$('#s-number').value.trim()},
-   inst:{on:$('#s-inst-on').checked,min:+$('#s-inst-min').value||10000,dep:+$('#s-inst-dep').value||30,wk:+$('#s-inst-wk').value||8,mo:+$('#s-inst-mo').value||6},
    delivery:{fees:newFees}});
   try{await SB.update('settings','id=eq.1',{whatsapp:$('#s-wa').value.trim(),currency:$('#s-cur').value.trim()||'₦',banner:$('#s-banner').value.trim(),
    popup:{on:$('#s-pop-on').checked,title:$('#s-pop-title').value.trim(),text:$('#s-pop-text').value.trim(),code:$('#s-pop-code').value.trim(),delay:popup.delay||4},content});
