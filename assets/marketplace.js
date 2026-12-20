@@ -8,7 +8,8 @@
 try{localStorage.removeItem('ml_palette');document.documentElement.dataset.palette='royal';}catch(e){}
 const MCATS=[['Kids & Toys','🧸'],['Bags','👜'],['Clothes','👕'],['Shoes','👟'],['Phones & Electronics','📱'],['Beauty & Hair','💇🏾‍♀️'],['Home','🏠'],['Electronics','📺'],['Phones & Tablets','📱'],['Fashion','👗'],['Home & Kitchen','🍳'],['Appliances','🧊'],['Computing','💻'],['Sports & Fitness','🏋🏾'],['Baby Products','🍼'],['Groceries','🛒'],['Automotive','🚗'],['Other','✨']];
 const DEF_RATES={Electronics:5,'Phones & Tablets':5,'Phones & Electronics':5,Computing:5,'Home & Kitchen':8,Home:8,Appliances:8,Fashion:10,Clothes:10,Shoes:10,Bags:10,'Kids & Toys':8,'Beauty & Hair':10,'Sports & Fitness':8,'Baby Products':8,Groceries:5,Automotive:8,Other:8};
-let sellers=[],rates={...DEF_RATES},mktReady=false,sellerMe=null;
+let sellers=[],rates={...DEF_RATES},mktReady=false,sellerMe=null,mktError='',sellerError='';
+const errText=e=>{const m=(e&&e.message)||String(e||'Unknown error');return /jwt|token.*expired|invalid.*token|not authenticated|sign in/i.test(m)?'Your login session expired. Sign in again with the same account, then retry.':m};
 const mcatOf=p=>{if(p.marketplace_category)return p.marketplace_category;const t=((p.category||'')+' '+(p.name||'')+' '+(p.description||'')).toLowerCase();
  if(/luxury|braid|affordable|bounce|hair|wig/.test(t))return 'Beauty & Hair';
  if(/kid|toy|baby|children/.test(t))return 'Kids & Toys';
@@ -32,10 +33,10 @@ function reasonFor(p){const rec=recentlyViewed().map(id=>prodById(id)).filter(Bo
  return p.seller_id?'From a verified seller':'ML Hairline Official Store'}
 function mCard(p){return productCard(p).replace('</article>',`<div class="mkt-reason">${esc(reasonFor(p))} · ${esc(sellerName(p))}</div></article>`)}
 async function loadMarketplace(){
- try{const s=await SB.select('seller_public','select=*&order=shop_name.asc');if(Array.isArray(s)){sellers=s;mktReady=true}}catch(e){}
+ try{const s=await SB.select('seller_public','select=*&order=shop_name.asc');if(Array.isArray(s)){sellers=s;mktReady=true;mktError=''}}catch(e){mktReady=false;mktError=errText(e)}
  try{const r=await SB.select('commission_rules','select=*');if(Array.isArray(r))r.forEach(x=>{rates[x.category]=+x.rate})}catch(e){}
  const saved=(settings().content||{}).marketplace_commission;if(saved&&typeof saved==='object')rates={...rates,...saved};
- if(SB.user()){try{const me=await SB.rpc('my_seller',{});sellerMe=Array.isArray(me)?me[0]:(me&&me.id?me:null)}catch(e){}}
+ if(SB.user()){try{await SB.ensureSession();const me=await SB.rpc('my_seller',{});sellerMe=Array.isArray(me)?me[0]:(me&&me.id?me:null);sellerError=''}catch(e){sellerMe=null;sellerError=errText(e)}}else sellerMe=null;
 }
 const origLoadData=loadData;
 loadData=async function(){await origLoadData();await loadMarketplace()};
@@ -172,73 +173,99 @@ pageCart=function(){
 /* ---------- Sell / Seller Centre ---------- */
 function pendingSeller(){try{return JSON.parse(localStorage.getItem('ml_seller_pending')||'null')}catch(e){return null}}
 function pageSell(){
- const user=SB.user();const pend=pendingSeller();
+ const user=SB.user();const pend=pendingSeller();const approved=sellerMe&&sellerMe.kyc_status==='approved';
  app().innerHTML=`<div class="wrap"><div style="padding-top:34px"><div class="eyebrow">Sell on ML Marketplace</div>
- <h1>Open your shop. Everybody can sell.</h1><p class="lede">Brands and companies register with <b>strict KYC</b>, post goods in any category, and monitor only their own orders in Seller Centre.</p></div>
- <div class="trust trust-row"><span>1 · Register + KYC</span><span>2 · ML approves your shop</span><span>3 · Post products</span><span>4 · Monitor orders & get paid</span></div>
+ <h1>Open your shop. Individuals and companies can sell.</h1><p class="lede">Your seller shop is attached to your ML account. Approval activates <b>Seller Centre</b> for that same account and unlocks product posting.</p></div>
+ <div class="trust trust-row"><span>1 · Create account / sign in</span><span>2 · Individual or company KYC</span><span>3 · ML approves</span><span>4 · Seller Centre + post products</span></div>
+ ${approved?`<div class="panel-card verify-cta"><div><h3>✓ Seller approved — Seller Centre is active</h3><p class="mut">Sign in with this same account (${esc(user?user.email:'')}) to post products and monitor your orders.</p></div><a class="btn" href="seller.html">Open Seller Centre</a></div>`:''}
+ ${sellerMe&&!approved?`<div class="panel-card"><h3>Application received: ${esc(sellerMe.shop_name||'Your shop')}</h3><p class="mut">Status: <b>${esc(sellerMe.kyc_status||'pending')}</b>. After ML approves it, this same account will open Seller Centre and product posting will unlock. You may update and resubmit below.</p><a class="btn ghost sm" href="seller.html">Check Seller Centre status</a></div>`:''}
+ ${sellerError?`<p class="note" role="alert">Could not load your seller application: ${esc(sellerError)}</p>`:''}
  <div class="two-col"><form id="sell-form" class="panel-card">
   <h3>Seller registration — strict KYC</h3>
-  ${user?`<p class="mut small">Signed in as ${esc(user.email||'')}</p>`:`<p class="mkt-note">First <a href="account.html"><b>create an account / sign in</b></a>, then return here to register your shop. Your shop is linked to your account.</p>`}
-  ${pend?`<p class="mkt-note">⏳ Registration saved as <b>pending</b> on this device (${esc(pend.shop_name||'')}). ${mktReady?'Submit below to send it for approval.':'Marketplace database activation is pending — send it to ML on WhatsApp below so Customer Success can onboard you.'}</p>`:''}
+  ${user?`<p class="mkt-note">✓ Signed in as <b>${esc(user.email||'')}</b>. This is the account ML will approve and activate for Seller Centre.</p>`:`<div class="mkt-note"><b>Step 1 — account required.</b> Create an account or sign in first, then you will return here automatically.<div class="buy-row" style="margin-top:10px"><a class="btn sm" href="account.html?mode=signup&next=sell.html">Create seller account</a><a class="btn ghost sm" href="account.html?next=sell.html">Sign in</a></div></div>`}
+  ${pend&&!sellerMe?`<p class="mkt-note">A previous attempt was saved only on this device (${esc(pend.shop_name||'')}); it was <b>not</b> sent for approval. Complete and submit below while signed in.</p>`:''}
+  <div class="field"><label>I am registering as *</label><div class="chips" role="radiogroup" aria-label="Seller type">
+   <label class="chip"><input type="radio" name="s-type" value="individual" checked> Individual</label>
+   <label class="chip"><input type="radio" name="s-type" value="company"> Company / brand</label></div>
+   <small class="mut" id="s-type-note">Individual: CAC is not required. Use your personal ID and bank account.</small></div>
   <div class="form-grid">
-   <div class="field"><label>Shop / brand name *</label><input id="s-shop" required value="${esc((pend||{}).shop_name||'')}"></div>
-   <div class="field"><label>Owner full name *</label><input id="s-owner" required></div>
-   <div class="field"><label>Phone / WhatsApp *</label><input id="s-phone" type="tel" inputmode="tel" required></div>
+   <div class="field"><label id="s-shop-label">Shop / display name *</label><input id="s-shop" required value="${esc((sellerMe&&sellerMe.shop_name)||(pend||{}).shop_name||'')}"></div>
+   <div class="field"><label>Your full name *</label><input id="s-owner" required autocomplete="name"></div>
+   <div class="field"><label>Phone / WhatsApp *</label><input id="s-phone" type="tel" inputmode="tel" autocomplete="tel" required></div>
    <div class="field"><label>Main category *</label><select id="s-cat">${MCATS.map(c=>`<option>${esc(c[0])}</option>`).join('')}</select></div>
    <div class="field"><label>State *</label><input id="s-state" required placeholder="e.g. Ogun"></div>
    <div class="field"><label>City *</label><input id="s-city" required></div>
   </div>
-  <div class="field"><label>Business address *</label><textarea id="s-addr" required></textarea></div>
+  <div class="field"><label id="s-addr-label">Home / business address *</label><textarea id="s-addr" required></textarea></div>
   <div class="form-grid">
-   <div class="field"><label>CAC registration number (companies)</label><input id="s-cac" placeholder="RC number if registered"></div>
+   <div class="field" id="s-cac-wrap" hidden><label>CAC registration number *</label><input id="s-cac" placeholder="RC number"></div>
    <div class="field"><label>ID type *</label><select id="s-idtype"><option>NIN</option><option>International passport</option><option>Driver licence</option><option>Voter card</option></select></div>
    <div class="field"><label>ID number *</label><input id="s-idnum" required autocomplete="off" placeholder="Stored securely, admin-only"></div>
    <div class="field"><label>Bank name *</label><input id="s-bank" required></div>
    <div class="field"><label>Bank account name *</label><input id="s-acctname" required></div>
    <div class="field"><label>Bank account number *</label><input id="s-acct" inputmode="numeric" required autocomplete="off"></div>
   </div>
-  <div class="field"><label>KYC documents (ID + CAC / proof of address)</label><input id="s-docs" type="file" multiple accept="image/*,.pdf"><small class="mut">Uploaded to private storage for ML verification only. Never shown publicly.</small></div>
+  <div class="field"><label>KYC documents (ID; CAC for companies)</label><input id="s-docs" type="file" multiple accept="image/*,.pdf"><small class="mut">Uploaded to private storage for ML verification only. Never shown publicly.</small></div>
   <label class="mkt-check"><input type="checkbox" id="s-agree" required> I confirm these details are true and agree to ML Marketplace seller rules, commission by category, and prohibited-goods policy.</label>
   <p class="mut" id="sell-err" role="alert" style="color:var(--danger)"></p>
-  <button class="btn" style="width:100%" ${user?'':'disabled'}>Submit for strict-KYC approval</button>
-  <a class="btn wa" style="width:100%;margin-top:10px" target="_blank" rel="noopener" id="sell-wa" href="${waLink('Hello ML Marketplace, I want to register my shop to sell.')}">Talk to Customer Success on WhatsApp</a>
+  <button class="btn" id="sell-submit" style="width:100%" ${user?'':'disabled'}>${user?'Submit for approval':'Create account / sign in first'}</button>
+  <a class="btn wa" style="width:100%;margin-top:10px" target="_blank" rel="noopener" id="sell-wa" href="${waLink('Hello ML Marketplace, I need help registering as a seller.')}">Talk to Customer Success on WhatsApp</a>
  </form>
  <div><div class="panel-card"><h3>Commission by category</h3><div class="totals">
   ${Object.entries(rates).map(([k,v])=>`<div class="row"><span>${esc(k)}</span><b>${v}%</b></div>`).join('')}</div>
   <p class="mut small">Only charged when you sell. ML can set a special rate for a seller.</p></div>
-  <div class="panel-card" style="margin-top:16px"><h3>How payment & delivery work</h3>
-  <p><b>Escrow:</b> buyer pays ML, money is released to you after delivery is confirmed.</p>
-  <p><b>Direct:</b> buyer pays you directly.</p>
-  <p><b>Delivery:</b> you deliver, or ML delivers for you — chosen per order.</p></div></div></div></div>`;
- $('#sell-form').addEventListener('submit',async e=>{e.preventDefault();const err=$('#sell-err');err.textContent='';
+  <div class="panel-card" style="margin-top:16px"><h3>What approval does</h3>
+  <p>✓ Marks your shop <b>verified</b></p><p>✓ Activates <b>Seller Centre</b> on this same account</p>
+  <p>✓ Unlocks <b>Post a product</b> (each product is then moderated)</p>
+  <p><b>Escrow:</b> buyer pays ML; released after delivery. <b>Direct:</b> buyer pays you.</p></div></div></div></div>`;
+ const typeNote=()=>{const type=document.querySelector('[name=s-type]:checked').value;const company=type==='company';
+  $('#s-cac-wrap').hidden=!company;$('#s-cac').required=company;
+  $('#s-type-note').textContent=company?'Company: CAC registration number is required, plus owner ID and company bank details.':'Individual: CAC is not required. Use your personal ID and bank account.';
+  $('#s-shop-label').textContent=company?'Company / brand name *':'Shop / display name *';
+  $('#s-addr-label').textContent=company?'Business address *':'Home / business address *'};
+ $$('[name=s-type]').forEach(r=>r.addEventListener('change',typeNote));typeNote();
+ $('#sell-form').addEventListener('submit',async e=>{e.preventDefault();const err=$('#sell-err');err.style.color='var(--danger)';err.textContent='';
+  const btn=$('#sell-submit');const type=document.querySelector('[name=s-type]:checked').value;
   const row={shop_name:$('#s-shop').value.trim(),owner_name:$('#s-owner').value.trim(),phone:$('#s-phone').value.trim(),
    category:$('#s-cat').value,state:$('#s-state').value.trim(),city:$('#s-city').value.trim(),address:$('#s-addr').value.trim(),
-   cac_number:$('#s-cac').value.trim(),id_type:$('#s-idtype').value,id_number:$('#s-idnum').value.trim(),
+   cac_number:type==='company'?$('#s-cac').value.trim():'',id_type:$('#s-idtype').value,id_number:$('#s-idnum').value.trim(),
    bank_name:$('#s-bank').value.trim(),bank_account_name:$('#s-acctname').value.trim(),bank_account_number:$('#s-acct').value.trim()};
-  if(!row.shop_name||!row.owner_name||!row.phone||!row.id_number||!row.bank_account_number){err.textContent='Please complete all required KYC fields.';return}
+  const missing=[['shop/display name',row.shop_name],['full name',row.owner_name],['phone',row.phone],['state',row.state],['city',row.city],['address',row.address],['ID number',row.id_number],['bank name',row.bank_name],['bank account name',row.bank_account_name],['bank account number',row.bank_account_number],...(type==='company'?[['CAC number',row.cac_number]]:[])].filter(x=>!x[1]).map(x=>x[0]);
+  if(missing.length){err.textContent='Please complete: '+missing.join(', ')+'.';return}
+  btn.disabled=true;btn.textContent='Submitting application…';
   try{
+   const freshUser=await SB.ensureSession();
+   if(!freshUser)throw new Error('Please sign in again with the account you want approved for Seller Centre.');
    const r=await SB.rpc('register_seller',{p_shop_name:row.shop_name,p_owner_name:row.owner_name,p_phone:row.phone,p_category:row.category,
     p_state:row.state,p_city:row.city,p_address:row.address,p_cac_number:row.cac_number,p_id_type:row.id_type,p_id_number:row.id_number,
     p_bank_name:row.bank_name,p_bank_account_name:row.bank_account_name,p_bank_account_number:row.bank_account_number});
    sellerMe=Array.isArray(r)?r[0]:r;
-   const files=[...($('#s-docs').files||[])];
-   for(const f of files){try{await SB.req('/storage/v1/object/seller-kyc/'+SB.user().id+'/'+Date.now()+'-'+encodeURIComponent(f.name),
-     {method:'POST',headers:{'Content-Type':f.type||'application/octet-stream','x-upsert':'true'},body:f})}catch(x){}}
+   if(!sellerMe||!sellerMe.id)throw new Error('ML did not confirm your application. Please retry; do not assume it was submitted.');
+   const files=[...($('#s-docs').files||[])];let uploadErrors=[];
+   for(const f of files){try{await SB.req('/storage/v1/object/seller-kyc/'+freshUser.id+'/'+Date.now()+'-'+encodeURIComponent(f.name),
+     {method:'POST',headers:{'Content-Type':f.type||'application/octet-stream','x-upsert':'true'},body:f})}catch(x){uploadErrors.push(f.name+': '+errText(x))}}
    localStorage.removeItem('ml_seller_pending');
-   app().innerHTML=`<div class="wrap"><div class="empty" style="margin-top:40px"><h2>⏳ Shop submitted for strict-KYC approval</h2>
-   <p>Customer Success will verify your ID, business and bank details. You can prepare products in Seller Centre; listings go live after approval.</p>
-   <a class="btn" href="seller.html">Go to Seller Centre</a></div></div>`;
+   app().innerHTML=`<div class="wrap"><div class="empty" style="margin-top:40px"><h2>✓ Application submitted for approval</h2>
+   <p><b>${esc(sellerMe.shop_name||row.shop_name)}</b> is now in ML's verification queue for account <b>${esc(freshUser.email||'')}</b>.</p>
+   <p>When ML approves it, sign in with this same account: Seller Centre will show <b>Verified / Approved</b> and <b>Post a product</b> will unlock.</p>
+   ${uploadErrors.length?`<p class="note" role="alert">Application submitted, but document upload failed: ${esc(uploadErrors.join('; '))}. Send the documents to Customer Success.</p>`:''}
+   <a class="btn" href="seller.html">Check Seller Centre status</a></div></div>`;
   }catch(ex){
    try{localStorage.setItem('ml_seller_pending',JSON.stringify({shop_name:row.shop_name,phone:row.phone,category:row.category,state:row.state,city:row.city,at:Date.now()}))}catch(x){}
-   err.style.color='var(--green2)';
-   err.textContent='Saved as pending on this device. Marketplace database activation is still pending — tap WhatsApp below so Customer Success can onboard you now. ('+ex.message+')';
-   $('#sell-wa').href=waLink(`Hello ML Marketplace, I want to register my shop.\nShop: ${row.shop_name}\nCategory: ${row.category}\nLocation: ${row.city}, ${row.state}\nPhone: ${row.phone}\nI have my KYC documents ready.`);
+   err.innerHTML='Application was <b>not submitted</b>: '+esc(errText(ex))+'<br>Your non-sensitive details are saved on this device only. Fix the issue and submit again.';
+   $('#sell-wa').href=waLink(`Hello ML Marketplace, seller registration failed.
+Type: ${type}
+Shop: ${row.shop_name}
+Category: ${row.category}
+Location: ${row.city}, ${row.state}
+Error: ${errText(ex)}`);
+   btn.disabled=false;btn.textContent='Retry submission';
   }});
 }
 async function pageSeller(){
  const user=SB.user();const pend=pendingSeller();
  if(!user){app().innerHTML=`<div class="wrap"><div class="empty" style="margin-top:40px"><h2>Seller Centre</h2>
-  <p>Sign in with your seller account to monitor your own products and orders.</p><a class="btn" href="account.html">Sign in</a>
+  <p>Sign in with the <b>same account ML approved</b> to monitor your own products and orders.</p><a class="btn" href="account.html?next=seller.html">Sign in to Seller Centre</a> <a class="btn ghost" href="account.html?mode=signup&next=sell.html">Create seller account</a>
   <a class="btn ghost" href="sell.html">Register a shop</a></div></div>`;return}
  app().innerHTML='<div class="wrap"><p class="mut" style="padding:40px 0">Loading Seller Centre…</p></div>';
  await loadMarketplace();
@@ -247,21 +274,22 @@ async function pageSeller(){
   try{myProducts=await SB.select('products','select=*&seller_id=eq.'+sellerMe.id+'&order=created_at.desc')}catch(e){}
   try{myOrders=await SB.select('orders','select=*&seller_id=eq.'+sellerMe.id+'&order=created_at.desc')}catch(e){}
  }
- const status=sellerMe?(sellerMe.kyc_status||sellerMe.status||'pending'):(pend?'pending (saved on device)':'not registered');
+ const status=sellerMe?(sellerMe.kyc_status||sellerMe.status||'pending'):(pend?'not submitted (saved on device only)':'not registered');const isApproved=!!sellerMe&&sellerMe.kyc_status==='approved';
  const earnings=myOrders.filter(o=>o.status!=='cancelled').reduce((a,o)=>a+(+(o.seller_amount??o.total)||0),0);
  const pipeline=['received','confirmed','packed','shipped','delivered'];
  app().innerHTML=`<div class="wrap"><div style="padding-top:34px"><div class="eyebrow">Seller Centre</div>
  <h1>${esc(sellerMe?sellerMe.shop_name:'Your shop')}</h1>
- <p class="lede">KYC status: <b>${esc(status)}</b>${sellerMe&&sellerMe.kyc_status!=='approved'?' — listings go live after ML approves your strict KYC.':''}
- ${!sellerMe?' <a href="sell.html"><b>Register your shop</b></a> to start selling.':''}</p></div>
- ${!mktReady?'<p class="mkt-note">⏳ Marketplace database activation is pending (owner runs one SQL file). Registration and product drafts are saved pending; Customer Success can onboard you on WhatsApp meanwhile.</p>':''}
+ <p class="lede">KYC status: <b>${esc(isApproved?'✓ Verified / Approved':status)}</b>${isApproved?' — Seller Centre is active for '+esc(user.email||'this account')+'. Product posting is unlocked.':sellerMe?' — after ML approves this application, this same account activates and product posting unlocks.':''}
+ ${!sellerMe?' <a href="sell.html"><b>Register as individual or company</b></a> to start selling.':''}</p></div>
+ ${sellerError?`<p class="note" role="alert">Could not load your seller status: ${esc(sellerError)} <a href="account.html?next=seller.html"><b>Sign in again</b></a></p>`:''}
+ ${!mktReady?`<p class="note" role="alert">Marketplace seller service could not load${mktError?': '+esc(mktError):''}. Retry before assuming an application or product was submitted.</p>`:''}
  <div class="mkt-kpis">
   <div class="panel-card"><span>My products</span><b>${myProducts.length}</b></div>
   <div class="panel-card"><span>My orders</span><b>${myOrders.length}</b></div>
   <div class="panel-card"><span>Earnings (after commission)</span><b>${money(earnings)}</b></div>
   <div class="panel-card"><span>Commission</span><b>${sellerMe&&sellerMe.commission_rate!=null?sellerMe.commission_rate+'%':'By category'}</b></div>
  </div>
- <div class="two-col"><form id="post-form" class="panel-card"><h3>Post a product</h3>
+ <div class="two-col"><form id="post-form" class="panel-card"><h3>Post a product ${isApproved?'✓ unlocked':'🔒 locked until approval'}</h3>${isApproved?'<p class="mkt-note">✓ Verified seller. Submit products here; ML moderates each upload before it goes public.</p>':'<p class="note">Product posting unlocks automatically after ML approves your seller application for this account.</p>'}
   <div class="field"><label>Product name *</label><input id="p-name" required></div>
   <div class="form-grid"><div class="field"><label>Category *</label><select id="p-cat">${MCATS.map(c=>`<option>${esc(c[0])}</option>`).join('')}</select></div>
   <div class="field"><label>Brand</label><input id="p-brand"></div>
@@ -272,7 +300,7 @@ async function pageSeller(){
   <div class="field"><label>Photo URL</label><input id="p-img" type="url" placeholder="https://…"></div>
   <div class="field"><label>Description</label><textarea id="p-desc"></textarea></div>
   <p class="mut" id="post-err" role="alert"></p>
-  <button class="btn" style="width:100%">Submit product for moderation</button></form>
+  <button class="btn" id="post-submit" style="width:100%" ${isApproved?'':'disabled'}>${isApproved?'Submit product for moderation':'Locked — waiting for seller approval'}</button></form>
  <div><div class="panel-card"><h3>My products</h3>
   ${myProducts.length?myProducts.map(p=>`<div class="line-item"><img src="${esc(p.image_url||'')}" alt=""><div style="flex:1"><b>${esc(p.name)}</b>
    <div class="mut small">${esc(mcatOf(p))} · ${esc(p.moderation_status||'approved')} · ${p.in_stock===false?'Out of stock':'In stock'}</div>
@@ -289,12 +317,12 @@ async function pageSeller(){
   const row={name:$('#p-name').value.trim(),category:$('#p-cat').value,brand:$('#p-brand').value.trim(),
    price:+$('#p-price').value,sale_price:+$('#p-sale').value||0,condition:$('#p-cond').value,
    stock:+$('#p-stock').value||0,image_url:$('#p-img').value.trim(),description:$('#p-desc').value.trim()};
-  try{await SB.rpc('post_seller_product',{p_name:row.name,p_category:row.category,p_brand:row.brand,p_price:row.price,
+  try{await SB.ensureSession();await SB.rpc('post_seller_product',{p_name:row.name,p_category:row.category,p_brand:row.brand,p_price:row.price,
    p_sale_price:row.sale_price,p_condition:row.condition,p_stock:row.stock,p_image_url:row.image_url,p_description:row.description});
    toast('Product submitted for moderation');pageSeller();
   }catch(ex){try{const d=JSON.parse(localStorage.getItem('ml_seller_drafts')||'[]');d.push({...row,at:Date.now()});
    localStorage.setItem('ml_seller_drafts',JSON.stringify(d))}catch(x){}
-   err.textContent='Saved as a pending draft on this device. '+(sellerMe?'':'Register/approve your shop first. ')+'('+ex.message+')'}});
+   err.textContent='Product was NOT submitted: '+errText(ex)+' A copy is saved on this device only.'}});
 }
 ML.sellerOrderStatus=async(id,status)=>{try{await SB.rpc('seller_update_order_status',{p_order:id,p_status:status});toast('Order marked '+status);pageSeller()}catch(e){toast(e.message)}};
 
@@ -398,7 +426,7 @@ pageTrack=function(){
 /* ---------- Super Admin: Verify Sellers & Products ---------- */
 let verifyCounts={sellers:0,products:0};
 async function refreshVerifyCounts(){
- try{const a=await SB.select('sellers','select=id&kyc_status=eq.pending');verifyCounts.sellers=Array.isArray(a)?a.length:0}catch(e){}
+ try{await SB.ensureSession();const a=await SB.select('sellers','select=id&kyc_status=eq.pending');verifyCounts.sellers=Array.isArray(a)?a.length:0}catch(e){}
  try{const a=await SB.select('products','select=id&moderation_status=eq.pending');verifyCounts.products=Array.isArray(a)?a.length:0}catch(e){}
  $$('.verify-badge').forEach(b=>{const n=verifyCounts.sellers+verifyCounts.products;b.textContent=n;b.hidden=!n});
  return verifyCounts;
@@ -433,10 +461,11 @@ async function adminMarketplace(sec){
   return;
  }
  if(sec==='users'){
-  let users=[],sellerRows=[];
-  try{users=await SB.select('profiles','select=*&order=created_at.desc')}catch(e){}
-  try{sellerRows=await SB.select('sellers','select=*&order=created_at.desc')}catch(e){}
-  main.innerHTML=`<div class="admin-page-head"><div><div class="eyebrow">Super Admin</div><h1>Users board</h1><p class="mut">Monitor customers and sellers. Suspend a seller shop instantly.</p></div></div>
+  let users=[],sellerRows=[],loadErrors=[];
+  try{await SB.ensureSession()}catch(e){loadErrors.push('Login: '+errText(e))}
+  try{users=await SB.select('profiles','select=*&order=created_at.desc')}catch(e){loadErrors.push('Customers: '+errText(e))}
+  try{sellerRows=await SB.select('sellers','select=*&order=created_at.desc')}catch(e){loadErrors.push('Sellers: '+errText(e))}
+  main.innerHTML=`<div class="admin-page-head"><div><div class="eyebrow">Super Admin</div><h1>Users board</h1><p class="mut">Monitor customers and sellers. Suspend a seller shop instantly.</p></div></div>${loadErrors.length?`<p class="note" role="alert">Could not load: ${esc(loadErrors.join(' · '))}</p>`:''}<p class="mut" id="admin-action-msg" role="alert"></p>
   <div class="panel-card table-wrap"><h3>Sellers</h3><table><thead><tr><th>Shop</th><th>Owner</th><th>Status</th><th></th></tr></thead><tbody>
   ${sellerRows.map(x=>`<tr><td><b>${esc(x.shop_name||'')}</b><br><span class="mut small">${esc(x.category||'')} · ${esc(x.city||'')}, ${esc(x.state||'')}</span></td><td>${esc(x.owner_name||'')}<br><span class="mut small">${esc(x.phone||'')}</span></td><td><span class="pill">${esc(x.kyc_status||'pending')}</span></td>
   <td>${x.kyc_status==='suspended'?`<button class="btn sm" onclick="ML.approveSeller('${esc(x.id)}','approved','users')">Reactivate</button>`:`<button class="btn ghost sm" onclick="ML.approveSeller('${esc(x.id)}','suspended','users')">Suspend</button>`}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">No sellers yet — run marketplace SQL and invite sellers to register.</td></tr>'}</tbody></table></div>
@@ -445,14 +474,15 @@ async function adminMarketplace(sec){
   return;
  }
  /* verify queue: sellers + products together */
- let sellerRows=[],prodRows=[];
- try{sellerRows=await SB.select('sellers','select=*&order=created_at.desc')}catch(e){}
- try{prodRows=await SB.select('products','select=*&moderation_status=eq.pending&order=created_at.desc')}catch(e){}
+ let sellerRows=[],prodRows=[],loadErrors=[];
+ try{await SB.ensureSession()}catch(e){loadErrors.push('Login: '+errText(e))}
+ try{sellerRows=await SB.select('sellers','select=*&order=created_at.desc')}catch(e){loadErrors.push('Seller queue: '+errText(e))}
+ try{prodRows=await SB.select('products','select=*&moderation_status=eq.pending&order=created_at.desc')}catch(e){loadErrors.push('Product queue: '+errText(e))}
  const pendingSellers=sellerRows.filter(x=>(x.kyc_status||'pending')==='pending');
  verifyCounts={sellers:pendingSellers.length,products:prodRows.length};refreshVerifyCounts();
  main.innerHTML=`<div class="admin-page-head"><div><div class="eyebrow">Super Admin · Verification</div><h1>✓ Verify Sellers & Products</h1>
- <p class="mut">${mktReady?'Approve strict KYC first, then approve each product upload before it shows publicly.':'Marketplace SQL not run yet — queues activate after the owner runs ML-MARKETPLACE-COMPLETE.sql.'}</p></div>
- <span class="pill warn">${pendingSellers.length+prodRows.length} pending</span></div>
+ <p class="mut">Approve the person/company first. Approval marks them verified, activates Seller Centre on their account, and unlocks product posting.</p></div>
+ <span class="pill warn">${pendingSellers.length+prodRows.length} pending</span></div>${loadErrors.length?`<p class="note" role="alert">Verification queue could not load: ${esc(loadErrors.join(' · '))} <button class="btn ghost sm" type="button" onclick="ML.openVerify()">Retry</button></p>`:''}<p class="mut" id="admin-action-msg" role="alert" style="color:var(--danger)"></p>
  <div class="mkt-kpis"><div class="panel-card"><span>Sellers awaiting KYC</span><b>${pendingSellers.length}</b></div>
  <div class="panel-card"><span>Products awaiting approval</span><b>${prodRows.length}</b></div>
  <div class="panel-card"><span>Approved sellers</span><b>${sellerRows.filter(x=>x.kyc_status==='approved').length}</b></div>
@@ -460,8 +490,8 @@ async function adminMarketplace(sec){
  <section class="block"><h2>1 · Verify people uploading products (strict KYC)</h2>
  ${pendingSellers.length?pendingSellers.map(x=>`<div class="panel-card mkt-order"><div class="row"><b>${esc(x.shop_name||'Shop')}</b><span class="pill warn">KYC pending</span></div>
   <div class="mut small">${esc(x.owner_name||'')} · ${esc(x.phone||'')} · ${esc(x.email||'')} · ${esc(x.category||'')} · ${esc(x.city||'')}, ${esc(x.state||'')}</div>
-  <div class="mut small">CAC: ${esc(x.cac_number||'—')} · ID: ${esc(x.id_type||'—')} ${x.id_number?'('+esc(String(x.id_number).slice(0,3))+'•••)':''} · Bank: ${esc(x.bank_name||'—')} · ${esc(x.bank_account_name||'—')}</div>
-  <div class="buy-row"><button class="btn sm" onclick="ML.approveSeller('${esc(x.id)}','approved')">✓ Approve seller</button>
+  <div class="mut small">Type: <b>${x.cac_number?'Company / brand':'Individual'}</b> · Account: ${esc(x.email||'email not stored')}</div><div class="mut small">CAC: ${esc(x.cac_number||'not required for individual')} · ID: ${esc(x.id_type||'—')} ${x.id_number?'('+esc(String(x.id_number).slice(0,3))+'•••)':''} · Bank: ${esc(x.bank_name||'—')} · ${esc(x.bank_account_name||'—')}</div>
+  <div class="buy-row"><button class="btn sm" onclick="ML.approveSeller('${esc(x.id)}','approved')">✓ Approve & activate Seller Centre</button>
   <button class="btn ghost sm" onclick="ML.approveSeller('${esc(x.id)}','rejected')">Reject</button>
   <button class="btn ghost sm" onclick="ML.approveSeller('${esc(x.id)}','suspended')">Suspend</button></div></div>`).join('')
   :'<div class="empty">No sellers waiting for KYC verification.</div>'}</section>
@@ -486,14 +516,21 @@ async function adminMarketplace(sec){
   try{await SB.update('products','id=eq.'+id,row);toast('Product updated');adminMarketplace('verify')}catch(ex){f.querySelector('span').textContent=ex.message}}));
 }
 ML.editPendingProduct=id=>{const f=document.getElementById('edit-'+id);if(f){f.hidden=!f.hidden;if(!f.hidden)f.scrollIntoView({behavior:'smooth',block:'center'})}};
-ML.approveSeller=async(id,st,back)=>{try{await SB.rpc('admin_set_seller_kyc',{p_seller:id,p_status:st,p_notes:''});toast('Seller '+st);adminMarketplace(back||'verify')}catch(e){toast(e.message)}};
-ML.moderateProduct=async(id,st)=>{try{await SB.rpc('admin_moderate_product',{p_product:id,p_status:st});toast('Product '+st);adminMarketplace('verify')}catch(e){toast(e.message)}};
+ML.approveSeller=async(id,st,back)=>{const msg=$('#admin-action-msg');if(msg){msg.style.color='var(--danger)';msg.textContent=''}
+ const btns=$$('button');btns.forEach(b=>b.disabled=true);
+ try{await SB.ensureSession();const r=await SB.rpc('admin_set_seller_kyc',{p_seller:id,p_status:st,p_notes:st==='approved'?'Approved: Seller Centre activated and product posting unlocked.':''});
+  const got=Array.isArray(r)?r[0]:r;if(!got||got.kyc_status!==st)throw new Error('ML did not confirm the seller status change. Refresh the queue and retry.');
+  toast(st==='approved'?'✓ Seller verified — Seller Centre activated':st==='suspended'?'Seller suspended':'Seller '+st);
+  await refreshVerifyCounts();await adminMarketplace(back||'verify');
+  const done=$('#admin-action-msg');if(done){done.style.color='var(--green2)';done.textContent=st==='approved'?'✓ Approved. The seller must sign in with the same account; Seller Centre is active and Post a product is unlocked.':'Seller status updated to '+st+'.'}
+ }catch(e){btns.forEach(b=>b.disabled=false);const text='Approval did NOT work: '+errText(e);if(msg)msg.textContent=text;toast(text)}};
+ML.moderateProduct=async(id,st)=>{const msg=$('#admin-action-msg');try{await SB.ensureSession();const r=await SB.rpc('admin_moderate_product',{p_product:id,p_status:st});const got=Array.isArray(r)?r[0]:r;if(!got||got.moderation_status!==st)throw new Error('ML did not confirm the product status change.');toast('Product '+st);await adminMarketplace('verify')}catch(e){const text='Product action did NOT work: '+errText(e);if(msg)msg.textContent=text;toast(text)}};
 
 const origAssist=assistAnswer;
 assistAnswer=function(qRaw){const q=String(qRaw||'').toLowerCase();
  if(/pay small|instal|install|part payment/.test(q))return {text:'Payment is in full on ML Marketplace — ML escrow (released after delivery) or direct to seller.'};
  if(/sell|seller|open.*shop|register.*shop|post.*product|commission/.test(q))
-  return {text:'Anybody can sell on ML Marketplace: register your brand/company with strict KYC, ML approves your shop, then post goods and monitor only your own orders in Seller Centre. Commission is by category from 5%.',html:'<a class="btn sm" href="sell.html">Sell on ML</a> <a class="btn ghost sm" href="seller.html">Seller Centre</a>'};
+  return {text:'Anybody can sell on ML Marketplace: create an account, register as an individual or company with strict KYC, ML approves you, then Seller Centre activates on that same account and product posting unlocks and monitor only your own orders in Seller Centre. Commission is by category from 5%.',html:'<a class="btn sm" href="sell.html">Sell on ML</a> <a class="btn ghost sm" href="seller.html">Seller Centre</a>'};
  if(/escrow/.test(q))return {text:'Escrow: you pay ML Marketplace, we hold the money and release it to the seller after delivery is confirmed. You can also choose to pay the seller directly at checkout.'};
  if(/electronic|phone|fashion|appliance|grocer/.test(q))
   return {text:'ML Marketplace is universal — electronics, phones, fashion, home, beauty and more from verified sellers.',html:'<a class="btn sm" href="shop.html">Shop marketplace</a>'};

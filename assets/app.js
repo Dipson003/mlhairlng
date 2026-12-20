@@ -43,11 +43,12 @@ const fetchT=(url,opts,ms)=>{const c=new AbortController();const t=setTimeout(()
  return fetch(url,Object.assign({},opts||{},{signal:c.signal})).finally(()=>clearTimeout(t))
   .catch(e=>{if(e&&e.name==='AbortError')throw new Error('Connection timed out. Check your network and try again.');throw e})};
 const SB={
- token(){try{const s=JSON.parse(localStorage.getItem('ml_session')||'null');return s&&s.access_token?s.access_token:null}catch(e){return null}},
+ session(){try{return JSON.parse(localStorage.getItem('ml_session')||'null')}catch(e){return null}},
+ token(){const s=this.session();return s&&s.access_token?s.access_token:null},
  user(){try{const s=JSON.parse(localStorage.getItem('ml_session')||'null');return s?s.user:null}catch(e){return null}},
  headers(extra){return Object.assign({'apikey':CFG.supabaseKey,'Authorization':'Bearer '+(this.token()||CFG.supabaseKey),'Content-Type':'application/json'},extra||{})},
- async req(path,opts){const r=await fetchT(CFG.supabaseUrl+path,Object.assign({headers:this.headers(opts&&opts.headers)},opts||{}));const txt=await r.text();let data=null;try{data=txt?JSON.parse(txt):null}catch(e){data=txt}
-  if(!r.ok){const msg=(data&&(data.message||data.msg||data.error_description||data.hint))||('Request failed ('+r.status+')');throw new Error(msg)}return data},
+ async req(path,opts){opts=opts||{};const r=await fetchT(CFG.supabaseUrl+path,Object.assign({},opts,{headers:this.headers(opts.headers)}));const txt=await r.text();let data=null;try{data=txt?JSON.parse(txt):null}catch(e){data=txt}
+  if(!r.ok){const msg=(data&&(data.message||data.msg||data.error_description||data.hint))||('Request failed ('+r.status+')');const err=new Error(msg);err.status=r.status;err.code=data&&data.code;err.details=data&&data.details;throw err}return data},
  select(table,q){return this.req('/rest/v1/'+table+'?'+(q||'select=*'))},
  insert(table,row){return this.req('/rest/v1/'+table,{method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify(row)})},
  update(table,q,row){return this.req('/rest/v1/'+table+'?'+q,{method:'PATCH',headers:{'Prefer':'return=representation'},body:JSON.stringify(row)})},
@@ -58,6 +59,11 @@ const SB={
  async signIn(email,password){const d=await this.auth('token?grant_type=password',{email,password});localStorage.setItem('ml_session',JSON.stringify(d));return d},
  async signUp(email,password,name){const d=await this.auth('signup',{email,password,data:{full_name:name||''}});if(d.access_token)localStorage.setItem('ml_session',JSON.stringify(d));return d},
  async signOut(){try{await this.req('/auth/v1/logout',{method:'POST'})}catch(e){}localStorage.removeItem('ml_session')},
+ async ensureSession(){let s=this.session();if(!s||!s.access_token)return null;
+  const exp=s.expires_at?+s.expires_at*1000:0;
+  if(exp&&exp<Date.now()+60000&&s.refresh_token){try{const d=await this.auth('token?grant_type=refresh_token',{refresh_token:s.refresh_token});if(d.access_token){localStorage.setItem('ml_session',JSON.stringify(d));s=d}}catch(e){localStorage.removeItem('ml_session');return null}}
+  try{const u=await this.req('/auth/v1/user');if(u&&u.id){s.user=u;localStorage.setItem('ml_session',JSON.stringify(s));return u}}catch(e){if(e.status===401||e.status===403)localStorage.removeItem('ml_session');throw e}
+  return null},
  async uploadProof(file){const u=this.user();const path=(u?u.id:'guest')+'/'+Date.now()+'-'+file.name.replace(/[^\w.\-]+/g,'_');
   const r=await fetchT(CFG.supabaseUrl+'/storage/v1/object/payment-proofs/'+path,{method:'POST',headers:{'apikey':CFG.supabaseKey,'Authorization':'Bearer '+(this.token()||CFG.supabaseKey),'Content-Type':file.type||'application/octet-stream','x-upsert':'true'},body:file},30000);
   if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.message||'Receipt upload failed')}return path}
@@ -656,26 +662,27 @@ async function submitOrder(e){
 /* ---------- Account & misc pages (instalments removed in rebrand) ---------- */
 function pagePaySmall(){location.replace('shop.html')}
 async function pageAccount(){
- const user=SB.user();
+ const params=new URLSearchParams(location.search);const nextRaw=params.get('next')||'';const next=/^(sell|seller|shop|account|checkout|track-order)\.html$/.test(nextRaw)?nextRaw:'';const sellerFlow=next==='sell.html'||next==='seller.html';
+ let user=SB.user();if(user){try{user=await SB.ensureSession()}catch(e){user=null}}
  if(!user){
   app().innerHTML=`<div class="wrap"><div class="two-col">
-  <div><div class="eyebrow">My account</div><h1>Your ML Hairline account</h1>
-  <p class="lede">Track orders, confirm delivery for escrow release, and manage your details.</p></div>
+  <div><div class="eyebrow">${sellerFlow?'Seller account':'My account'}</div><h1>${sellerFlow?'Create your seller account':'Your ML Marketplace account'}</h1>
+  <p class="lede">${sellerFlow?'Step 1: create an account or sign in. Step 2: complete seller KYC. After ML approves you, this same account opens Seller Centre and unlocks product posting.':'Track orders, confirm delivery for escrow release, and manage your details.'}</p></div>
   <div class="panel-card"><div class="chips"><button class="chip on" id="tab-login">Sign in</button><button class="chip" id="tab-signup">Create account</button></div>
   <form id="auth-form"><div class="field" id="name-field" style="display:none"><label for="an">Full name</label><input id="an" autocomplete="name"></div>
   <div class="field"><label for="ae">Email</label><input id="ae" type="email" inputmode="email" autocomplete="email" required></div>
   <div class="field"><label for="ap">Password</label><input id="ap" type="password" autocomplete="current-password" required minlength="6"></div>
   <p class="mut" id="auth-err" role="alert" style="color:var(--danger)"></p>
   <button class="btn" style="width:100%" id="auth-btn">Sign in</button></form></div></div></div>`;
-  let mode='login';
+  let mode=params.get('mode')==='signup'?'signup':'login';
   const setMode=m=>{mode=m;$('#tab-login').classList.toggle('on',m==='login');$('#tab-signup').classList.toggle('on',m==='signup');
    $('#name-field').style.display=m==='signup'?'block':'none';$('#auth-btn').textContent=m==='signup'?'Create account':'Sign in'};
-  $('#tab-login').onclick=()=>setMode('login');$('#tab-signup').onclick=()=>setMode('signup');
+  $('#tab-login').onclick=()=>setMode('login');$('#tab-signup').onclick=()=>setMode('signup');setMode(mode);
   $('#auth-form').addEventListener('submit',async e=>{e.preventDefault();const err=$('#auth-err');err.textContent='';
    try{if(mode==='login')await SB.signIn($('#ae').value.trim(),$('#ap').value);
     else{const d=await SB.signUp($('#ae').value.trim(),$('#ap').value,$('#an').value.trim());
-     if(!d.access_token){err.style.color='var(--green2)';err.textContent='Account created — check your email to confirm, then sign in.';return}}
-    co.checked=false;renderChrome();pageAccount();
+     if(!d.access_token){err.style.color='var(--green2)';err.textContent='Account created — check your email to confirm it, then sign in with the same email and password to continue seller registration.';setMode('login');return}}
+    co.checked=false;if(next){location.href=next;return}renderChrome();pageAccount();
    }catch(ex){err.textContent=ex.message}});
   return;
  }
@@ -689,7 +696,7 @@ async function pageAccount(){
  <div class="stat-grid"><div class="stat"><span class="mut">Orders</span><b>${orders.length}</b></div>
  <div class="stat"><span class="mut">Balance remaining</span><b>${money(balance)}</b></div>
  <div class="stat"><span class="mut">Payment</span><b style="font-size:1.15rem">In full · Escrow or direct</b></div></div>
- <section class="block"><h2>My orders</h2>${orders.length?orders.map(o=>{
+ <section class="block"><div class="panel-card"><h3>Seller Centre</h3><p class="mut">Use this same account for selling. Once ML approves your KYC, Seller Centre is activated and product posting unlocks.</p><a class="btn sm" href="seller.html">Open Seller Centre</a> <a class="btn ghost sm" href="sell.html">Seller registration / KYC</a></div></section><section class="block"><h2>My orders</h2>${orders.length?orders.map(o=>{
   const archived=o.kind==='instalment'||o.payment_method==='instalment';
   const pct=o.total?Math.min(100,Math.round((+o.paid||0)/o.total*100)):0;
   return `<div class="panel-card" style="margin-bottom:16px"><div class="row"><b>${esc(o.tracking_code||'Order')}</b><span class="pill">${esc(o.status||'received')}</span></div>
