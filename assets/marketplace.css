@@ -1,30 +1,30 @@
 /* ML Marketplace Phase 1 */
 .mkt-hero{padding:44px 0 30px;background:linear-gradient(135deg,var(--bg,#fff8ec),transparent 65%)}
 .mkt-hero-in{display:grid;grid-template-columns:1.15fr .85fr;gap:28px;align-items:center}
-.mkt-hero h1 span{display:inline-block;animation:mktRise .7s both}.mkt-hero h1 span:last-child{animation-delay:.12s;color:var(--green2,#1e7a4c)}
+.mkt-hero h1 span{display:inline-block;animation:mktRise .7s both}.mkt-hero h1 span:last-child{animation-delay:.12s;color:var(--green2,#0b2a5b)}
 @keyframes mktRise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 .mkt-search{display:flex;gap:8px;margin:18px 0 10px;max-width:560px}.mkt-search input{flex:1;min-height:48px;border:1px solid var(--line);border-radius:999px;padding:0 18px;background:var(--card,#fff);color:inherit}
 .mkt-trend{align-items:center}.mkt-hero-img{position:relative;border-radius:24px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.18)}
 .mkt-hero-img img{width:100%;height:100%;min-height:320px;object-fit:cover;animation:mktZoom 9s ease-in-out infinite alternate}
 @keyframes mktZoom{from{transform:scale(1)}to{transform:scale(1.07)}}
-.mkt-hero-badge{position:absolute;left:14px;bottom:14px;background:rgba(20,40,28,.88);color:#fff;padding:8px 12px;border-radius:999px;font-size:.82rem;font-weight:700}
+.mkt-hero-badge{position:absolute;left:14px;bottom:14px;background:rgba(11,42,91,.88);color:#fff;padding:8px 12px;border-radius:999px;font-size:.82rem;font-weight:700}
 .mkt-cats{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
 .mkt-cat{display:flex;flex-direction:column;gap:3px;padding:18px 12px;border:1px solid var(--line);border-radius:18px;background:var(--card,#fff);transition:transform .25s,box-shadow .25s}
 .mkt-cat:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(0,0,0,.10)}.mkt-cat span{font-size:1.7rem}.mkt-cat small{color:var(--mut,#777)}
-.mkt-reason{padding:0 14px 14px;font-size:.78rem;color:var(--green2,#1e7a4c);font-weight:650}
-.mkt-sell-cta{display:flex;justify-content:space-between;gap:20px;align-items:center;padding:28px;border-radius:24px;background:linear-gradient(135deg,#173d29,#1e7a4c);color:#fff}
-.mkt-sell-cta .eyebrow{color:#bfe8cf}.mkt-sell-cta .btn{background:#fff;color:#173d29}
+.mkt-reason{padding:0 14px 14px;font-size:.78rem;color:var(--green2,#0b2a5b);font-weight:650}
+.mkt-sell-cta{display:flex;justify-content:space-between;gap:20px;align-items:center;padding:28px;border-radius:24px;background:linear-gradient(135deg,#0b2a5b,#155eef);color:#fff}
+.mkt-sell-cta .eyebrow{color:#fde68a}.mkt-sell-cta .btn{background:#f59e0b;color:#1a1200}
 .mkt-shop{display:grid;grid-template-columns:250px 1fr;gap:20px;align-items:start}
 .mkt-filters{position:sticky;top:96px;display:flex;flex-direction:column;gap:12px}
 .mkt-filters label{display:flex;flex-direction:column;gap:6px;font-size:.88rem;font-weight:650}
 .mkt-filters select,.mkt-filters input{width:100%;min-height:42px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card,#fff);color:inherit}
 .mkt-price{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mkt-check{flex-direction:row!important;align-items:center}.mkt-check input{width:auto!important;min-height:auto!important}
-.mkt-filter-btn{display:none}.mkt-note{padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:rgba(30,122,76,.08)}
+.mkt-filter-btn{display:none}.mkt-note{padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#eaf0fe}
 .mkt-group{margin-bottom:16px}.mkt-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
 .mkt-kpis .panel-card{display:flex;flex-direction:column;gap:6px}.mkt-kpis b{font-size:1.35rem}
 .mkt-order{margin-bottom:12px}.mkt-pipe{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .mkt-pipe span{padding:5px 9px;border-radius:999px;border:1px solid var(--line);font-size:.76rem;text-transform:capitalize}
-.mkt-pipe span.on{background:var(--green2,#1e7a4c);color:#fff;border-color:transparent}
+.mkt-pipe span.on{background:var(--green2,#0b2a5b);color:#fff;border-color:transparent}
 .mkt-seller-card{margin-top:18px}
 @media(max-width:900px){.mkt-hero-in{grid-template-columns:1fr}.mkt-cats{grid-template-columns:repeat(3,1fr)}
  .mkt-shop{grid-template-columns:1fr}.mkt-filter-btn{display:inline-flex}
@@ -32,3 +32,40 @@
  .mkt-kpis{grid-template-columns:repeat(2,1fr)}.mkt-sell-cta{flex-direction:column;align-items:flex-start}}
 @media(max-width:430px){.mkt-cats{grid-template-columns:repeat(2,1fr)}.mkt-search{flex-direction:column}.mkt-search .btn{width:100%}}
 @media(prefers-reduced-motion:reduce){.mkt-hero h1 span,.mkt-hero-img img{animation:none}.mkt-cat{transition:none}}
+
+/* ===== v11 Royal Navy + Amber (owner chosen 2026-12-20) =====
+   White dominant; navy structure/trust, blue links/accents, amber CTA.
+   Red remains discount-only. WhatsApp keeps its own green logo colour. */
+:root{--bg:#ffffff;--surface:#ffffff;--muted-bg:#f4f7fc;--text:#101828;--muted:#5b6b82;--line:#dbe4f0;--green:#0b2a5b;--green2:#155eef;--green-dark:#0b2a5b;--green-soft:#eaf0fe;--brand:#155eef;--brand-deep:#0b2a5b;--brand-soft:#eaf0fe;--cta:#f59e0b;--cta-text:#1a1200;--accent:#f59e0b;--gold:#f59e0b;--sale:#d92d20;--sale-dark:#b42318;--shadow:0 16px 42px rgba(11,42,91,.12)}
+[data-theme=dark]{--bg:#07142e;--surface:#0d1f42;--muted-bg:#122a55;--text:#f4f7ff;--muted:#b8c6e2;--line:#24406f;--green:#8db4ff;--green2:#8db4ff;--green-dark:#155eef;--green-soft:#122a55;--brand:#8db4ff;--brand-deep:#0b2a5b;--brand-soft:#122a55;--cta:#f59e0b;--cta-text:#1a1200;--accent:#f59e0b;--gold:#f59e0b;--sale:#ff6b5e;--shadow:0 16px 42px rgba(0,0,0,.5)}
+.topbar,[data-theme=dark] .topbar{background:#0b2a5b;color:#fff}
+.btn,[data-theme=dark] .btn{background:#f59e0b;border-color:#f59e0b;color:#1a1200;box-shadow:0 8px 22px rgba(245,158,11,.22)}
+.btn:hover,[data-theme=dark] .btn:hover{background:#d97706;border-color:#d97706;color:#fff}
+.btn.ghost{background:transparent;color:var(--text);border-color:var(--line);box-shadow:none}
+.btn.ghost:hover{border-color:#155eef;color:#155eef;background:transparent}
+[data-theme=dark] .btn.ghost:hover{border-color:#8db4ff;color:#8db4ff}
+.btn.wa{background:#128c4b;border-color:#128c4b;color:#fff}
+.btn.wa:hover{background:#0f7a40;border-color:#0f7a40;color:#fff}
+.browse-btn{background:#0b2a5b;color:#fff}.browse-btn:hover{background:#155eef}
+.ml-mark{background:#0b2a5b;color:#fff}.ml-assist-btn{background:#0b2a5b;color:#fff}
+#ml-preloader .pre-dot{fill:#f59e0b}
+.tag,.tag.sale-tag{background:var(--sale);color:#fff}.sale-price{color:var(--sale)!important}
+.mkt-hero{background:linear-gradient(135deg,#eaf0fe,transparent 65%)}
+[data-theme=dark] .mkt-hero{background:linear-gradient(135deg,#0d1f42,transparent 65%)}
+.mkt-hero h1 span:last-child{color:#155eef}[data-theme=dark] .mkt-hero h1 span:last-child{color:#8db4ff}
+.mkt-hero-badge{background:rgba(11,42,91,.92)}
+.mkt-reason{color:#155eef}[data-theme=dark] .mkt-reason{color:#8db4ff}
+.mkt-sell-cta{background:linear-gradient(135deg,#0b2a5b,#155eef);color:#fff}
+.mkt-sell-cta .eyebrow{color:#fde68a}.mkt-sell-cta .btn{background:#f59e0b;color:#1a1200}
+.mkt-note{background:#eaf0fe}[data-theme=dark] .mkt-note{background:#122a55}
+.mkt-pipe span.on{background:#155eef;color:#fff}
+.admin-bar{background:linear-gradient(180deg,#f59e0b,#0b2a5b)}
+
+[data-theme=dark] body{background:radial-gradient(900px 500px at 85% -10%,#122a55 0,transparent 60%),var(--bg)}
+.admin-side a.on,.admin-side button.on,[data-theme=dark] .admin-side a.on,[data-theme=dark] .admin-side button.on{background:#155eef;color:#fff}
+.bottom-nav a.on{background:#0b2a5b;color:#fff}[data-theme=dark] .bottom-nav a.on{background:#155eef}
+.co-steps li.on span,.co-num{background:#0b2a5b;border-color:#0b2a5b;color:#fff}
+[data-theme=dark] .co-steps li.on span,[data-theme=dark] .co-num{background:#155eef;border-color:#155eef}
+.assist-msg.me{background:#0b2a5b;color:#fff}[data-theme=dark] .assist-msg.me{background:#155eef}
+.chip.on,.bs-tab.on{background:#0b2a5b;border-color:#0b2a5b;color:#fff}
+[data-theme=dark] .chip.on,[data-theme=dark] .bs-tab.on{background:#155eef;border-color:#155eef;color:#fff}

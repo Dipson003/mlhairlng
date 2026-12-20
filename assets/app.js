@@ -1,7 +1,7 @@
 'use strict';
 const CFG=window.ML_CONFIG||{};const FB=CFG.fallback||{};
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const logoMark=(cls='')=>`<span class="ml-mark ${cls}" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><path d="M8 48V16l14 18 14-18v32M44 48V16M44 32h12M56 48V16" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="59" cy="48" r="3" fill="#1e7a4c"/></svg></span>`;
+const logoMark=(cls='')=>`<span class="ml-mark ${cls}" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><path d="M8 48V16l14 18 14-18v32M44 48V16M44 32h12M56 48V16" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="59" cy="48" r="3" fill="#f59e0b"/></svg></span>`;
 const logoHTML=(cls='')=>`<span class="ml-logo ${cls}">${logoMark()}<span class="ml-word">ML MARKETPLACE<em>.</em></span></span>`;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* 3-currency display (NGN base; USD/GHS converted at live FX rate) */

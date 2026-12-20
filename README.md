@@ -30,8 +30,8 @@ Pay Small Small rules, banner/popup).
   pages, settings, orders, payments, installments, profiles). `assets/config.js` holds the
   public Supabase URL/publishable key plus a real-data fallback so the store still renders
   if the network fails. Never put a service-role/secret key in this repo.
-- Cart/wishlist: browser localStorage. Theme: light (white dominant, Fresh Leaf green #1E7A4C accent) + dark
-  (neutral charcoal), saved per visitor.
+- Cart/wishlist: browser localStorage. Theme: light (white dominant, Royal Navy #0B2A5B + blue #155EEF + amber #F59E0B CTA) + dark
+  (dark navy), saved per visitor.
 - Orders: `place_order` RPC with direct `orders` insert fallback, then WhatsApp confirmation.
   No fake card payment — Paystack is not connected yet; checkout says so honestly.
 - Pay Small Small: signed-in + approved customers (`profiles.instalment_ok`), minimum order
@@ -77,3 +77,6 @@ seller, seller-or-ML delivery, escrow-or-direct payment checkout.
 Database: owner runs workspace/your_files/ml-marketplace/ML-MARKETPLACE-COMPLETE.sql
 once in Supabase SQL Editor. Before that, seller registration/product drafts are
 saved pending on-device with WhatsApp onboarding; no fake listings are shown.
+
+## v11 (2026-12-20, owner chosen)
+- Royal Navy + Amber palette live: white dominant, navy #0B2A5B structure, blue #155EEF accents, amber #F59E0B CTA, red discount-only, dark-navy dark mode. Green brand removed; WhatsApp keeps its own green.

@@ -4,6 +4,8 @@
    Seller features light up fully after ML-MARKETPLACE-COMPLETE.sql is run;
    before that, registration is saved as pending on-device + sent by WhatsApp. */
 (function(){
+/* Royal Navy + Amber is the site palette; clear any old preview choice. */
+try{localStorage.removeItem('ml_palette');document.documentElement.dataset.palette='royal';}catch(e){}
 const MCATS=[['Electronics','📺'],['Phones & Tablets','📱'],['Fashion','👗'],['Beauty & Hair','💇🏾‍♀️'],['Home & Kitchen','🏠'],['Appliances','🧊'],['Computing','💻'],['Sports & Fitness','🏋🏾'],['Baby Products','🍼'],['Groceries','🛒'],['Automotive','🚗'],['Other','✨']];
 const DEF_RATES={Electronics:5,'Phones & Tablets':5,Computing:5,'Home & Kitchen':8,Appliances:8,Fashion:10,'Beauty & Hair':10,'Sports & Fitness':8,'Baby Products':8,Groceries:5,Automotive:8,Other:8};
 let sellers=[],rates={...DEF_RATES},mktReady=false,sellerMe=null;
