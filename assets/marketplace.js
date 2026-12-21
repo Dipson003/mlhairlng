@@ -79,24 +79,33 @@ pageHome=function(){
  const section=(title,sub,list,href)=>{const id='car-'+(++carSeq);return `<section class="block mkt-home-sec"><div class="sec-head"><div><div class="eyebrow">${esc(sub)}</div><h2>${esc(title)}</h2></div><a class="btn ghost sm" href="${href}">See More →</a></div>
   ${list.length?`<div class="mkt-carousel" data-carousel id="${id}"><button class="car-btn prev" type="button" aria-label="Previous ${esc(title)} products">‹</button><div class="car-viewport"><div class="car-track">${list.slice(0,16).map(x=>`<div class="car-item">${mCard(x)}</div>`).join('')}</div></div><button class="car-btn next" type="button" aria-label="Next ${esc(title)} products">›</button><div class="car-dots" aria-label="${esc(title)} carousel pages"></div></div>`
   :`<div class="empty mkt-empty-sec"><b>${esc(title)} coming soon</b><span>Verified brands are adding goods here.</span><a class="btn sm" href="shop.html">Shop all</a></div>`}</section>`};
- const cats=[['Kids & Toys','🧸','Play, learn & grow'],['Bags','👜','Everyday carry'],['Clothes','👕','Fresh fits'],['Shoes','👟','Step out'],['Phones & Electronics','📱','Gadgets & more'],['Beauty & Hair','💇🏾‍♀️','ML Hairline store'],['Home','🏠','Home essentials'],['Other','✨','Discover more']];
- const heroGoods=prods.filter(p=>p.image_url).slice(0,8);
- const heroSlides=heroGoods.length?heroGoods:[null];
+ /* Category tiles: photo alone, label underneath. Real product photo when the
+    category has listings; otherwise an EXAMPLE photo (labelled in alt/title,
+    never presented as a real listing) until brands post in that category. */
+ const CAT_EXAMPLE_IMG={
+  'Kids & Toys':'https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?auto=format&fit=crop&w=700&q=70',
+  'Bags':'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=700&q=70',
+  'Clothes':'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=700&q=70',
+  'Shoes':'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=700&q=70',
+  'Phones & Electronics':'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=700&q=70',
+  'Home':'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=700&q=70',
+  'Other':'https://images.unsplash.com/photo-1472851294608-062f824d29cc?auto=format&fit=crop&w=700&q=70'};
+ const cats=['Kids & Toys','Bags','Clothes','Shoes','Phones & Electronics','Beauty & Hair','Home','Other'];
+ const catImg=c=>{const real=inCat(c).find(p=>p.image_url);return real?{src:real.image_url,example:false}:{src:CAT_EXAMPLE_IMG[c]||'',example:true}};
+ /* Hero: goods photos alone — real hero slides + real product photos from
+    Supabase, auto-sliding, no text/price/buttons/badges/coloured side panel. */
+ const heroImgs=[...(DB.hero_slides||[]).filter(h=>h&&h.image_url).map(h=>({src:h.image_url,href:'shop.html',alt:'ML Marketplace featured goods'})),
+  ...prods.filter(p=>p.image_url).map(p=>({src:p.image_url,href:'product.html?id='+encodeURIComponent(p.id),alt:p.name}))];
+ const heroSlides=[...new Map(heroImgs.map(h=>[h.src,h])).values()].slice(0,8);
  app().innerHTML=`
  <section class="mkt-adv-hero"><div class="wrap">
   <form class="mkt-search mkt-home-search" onsubmit="event.preventDefault();location.href='shop.html?q='+encodeURIComponent(this.q.value)">
    <input name="q" type="search" placeholder="Search products, brands and shops…" aria-label="Search marketplace"><button class="btn" type="submit">Search</button></form>
-  <div class="adv-hero" data-hero aria-label="Featured goods">
-   ${heroSlides.map((p,i)=>p?`<article class="adv-slide ${i===0?'on':''}" aria-hidden="${i===0?'false':'true'}">
-     <img src="${esc(p.image_url)}" alt="${esc(p.name)}" ${i?'loading="lazy"':''}>
-     <div class="adv-copy"><span class="adv-kicker">${esc(mcatOf(p))} · ${esc(sellerName(p))}</span>
-     <h1>${esc(p.name)}</h1><div class="adv-price">${priceHTML(eff(p.price,p.sale_price),+p.price||0)}</div>
-     <p>Verified brands · Escrow or direct · Seller or ML delivery</p>
-     <div class="buy-row"><a class="btn" href="product.html?id=${encodeURIComponent(p.id)}">Shop this item</a><a class="btn ghost adv-ghost" href="shop.html?sale=1">Shop deals</a></div></div>
-    </article>`:`<article class="adv-slide on"><div class="adv-copy"><span class="adv-kicker">ML Marketplace</span><h1>Shop verified brands.</h1><p>Escrow or direct payment. Seller or ML delivery.</p><a class="btn" href="shop.html">Shop now</a></div></article>`).join('')}
-   ${heroSlides.length>1?`<button class="car-btn hero-prev" type="button" aria-label="Previous featured product">‹</button><button class="car-btn hero-next" type="button" aria-label="Next featured product">›</button><div class="car-dots hero-dots"></div>`:''}
+  <div class="adv-hero adv-hero-imgonly" data-hero aria-label="Featured goods">
+   ${heroSlides.map((h,i)=>`<a class="adv-slide ${i===0?'on':''}" href="${esc(h.href)}" aria-hidden="${i===0?'false':'true'}" ${i?'tabindex="-1"':''}><img src="${esc(h.src)}" alt="${esc(h.alt)}" ${i?'loading="lazy"':'fetchpriority="high"'} decoding="async"></a>`).join('')}
+   ${heroSlides.length>1?`<button class="car-btn hero-prev" type="button" aria-label="Previous featured goods">‹</button><button class="car-btn hero-next" type="button" aria-label="Next featured goods">›</button><div class="car-dots hero-dots"></div>`:''}
   </div>
-  <nav class="mkt-catgrid mkt-catgrid-creative" aria-label="Marketplace categories">${cats.map((c,i)=>`<a class="cat-tile t${i%4}" href="shop.html?mcat=${encodeURIComponent(c[0])}"><span>${c[1]}</span><b>${esc(c[0])}</b><small>${inCat(c[0]).length?inCat(c[0]).length+' listing'+(inCat(c[0]).length===1?'':'s'):esc(c[2])}</small></a>`).join('')}</nav>
+  <nav class="mkt-catgrid mkt-catgrid-photo" aria-label="Marketplace categories">${cats.map(c=>{const im=catImg(c);return `<a class="cat-photo-tile" href="shop.html?mcat=${encodeURIComponent(c)}"><span class="cat-photo"><img loading="lazy" decoding="async" src="${esc(im.src)}" alt="${im.example?'Example photo — ':''}${esc(c)}"${im.example?' title="Example photo"':''}></span><b>${esc(c)}</b></a>`}).join('')}</nav>
  </div></section>
  <div class="wrap">
   ${section('Most Viewed','Trending now',byViews,'shop.html?section=most-viewed')}
