@@ -139,7 +139,7 @@ function initCarousels(){
  document.querySelectorAll('[data-carousel]').forEach((box,seq)=>{
   const track=box.querySelector('.car-track'),items=[...box.querySelectorAll('.car-item')],dots=box.querySelector('.car-dots');
   let page=0,timer=null,paused=false;
-  const visible=()=>innerWidth<=640?2:4;
+  const visible=()=>innerWidth<=640?2:innerWidth<=900?3:4;
   const pages=()=>Math.max(1,Math.ceil(items.length/visible()));
   const drawDots=()=>{dots.innerHTML='';for(let k=0;k<pages();k++){const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Page '+(k+1));b.className=k===page?'on':'';b.onclick=()=>go(k);dots.appendChild(b)}};
   const go=n=>{page=((n%pages())+pages())%pages();track.style.transform=`translateX(-${page*100}%)`;drawDots();
@@ -631,15 +631,71 @@ ML.approveSeller=async(id,st,back)=>{const msg=$('#admin-action-msg');if(msg){ms
 ML.moderateProduct=async(id,st)=>{const msg=$('#admin-action-msg');try{await SB.ensureSession();const r=await SB.rpc('admin_moderate_product',{p_product:id,p_status:st});const got=Array.isArray(r)?r[0]:r;if(!got||got.moderation_status!==st)throw new Error('ML did not confirm the product status change.');toast('Product '+st);await adminMarketplace('verify')}catch(e){const text='Product action did NOT work: '+errText(e);if(msg)msg.textContent=text;toast(text)}};
 
 const origAssist=assistAnswer;
-assistAnswer=function(qRaw){const q=String(qRaw||'').toLowerCase();
- if(/pay small|instal|install|part payment/.test(q))return {text:'Payment is in full on ML Marketplace — ML escrow (released after delivery) or direct to seller.'};
- if(/upload|add product|post.*product|product image|gallery/.test(q))return {text:'Brand Owners: sign in, open Brand Dashboard, tap Add product, upload up to 8 images (first is main), add title, category, price, stock and description, then Publish for ML approval. It goes live only after ML approves it.',html:'<a class="btn sm" href="seller.html">Open Brand Dashboard</a>'};
- if(/brand|business owner|sell|seller|open.*shop|register.*shop|commission|dashboard|approval|kyc|verify/.test(q))
-  return {text:'Create an account and choose Brand / Business Owner (not Customer). Complete verification; after ML approves you, your Brand Dashboard activates on that same account, product upload unlocks, and you monitor only your own orders. Commission is by category from 5%.',html:'<a class="btn sm" href="account.html?mode=signup&type=brand&next=sell.html">Create Brand Owner account</a> <a class="btn ghost sm" href="seller.html">Brand Dashboard</a>'};
- if(/escrow/.test(q))return {text:'Escrow: you pay ML Marketplace, we hold the money and release it to the seller after delivery is confirmed. You can also choose to pay the seller directly at checkout.'};
- if(/electronic|phone|fashion|appliance|grocer/.test(q))
-  return {text:'ML Marketplace is universal — electronics, phones, fashion, home, beauty and more from verified sellers.',html:'<a class="btn sm" href="shop.html">Shop marketplace</a>'};
- return origAssist(qRaw)};
+assistAnswer=function(qRaw){
+ const raw=String(qRaw||''),q=raw.toLowerCase();
+ const jump=(href,label,ghost)=>`<a class="btn ${ghost?'ghost ':''}sm" href="${esc(href)}">${esc(label)}</a>`;
+ if(/password|otp|one[- ]time code|\bnin\b|\bbvn\b|card (number|details)|bank (pin|password)|seed phrase|private key/.test(q))
+  return {text:'Please never share your password, OTP, NIN, BVN, card details, bank PIN, seed phrase or private key with ML Assistant, any seller, or anyone on WhatsApp. ML will never ask for them here. If someone asked you, stop and contact our team.',handoff:true};
+ const custom=(assistantCfg().faqs||[]).find(f=>f&&f.q&&f.a&&q.includes(String(f.q).toLowerCase()));
+ if(custom)return {text:custom.a};
+ if(/pay small|instal|install|part payment|deposit/.test(q))
+  return {text:'Payment is in full on ML Marketplace — ML escrow (released after delivery is confirmed) or direct to the seller. There is no instalment option.',html:jump('shop.html','Shop marketplace')};
+ if(/add product|upload|post.*product|product image|gallery|listing photo/.test(q))
+  return {text:'Brand Owners: sign in with your approved account, open Brand Dashboard, tap Add product, upload up to 8 images (the first is the main photo), then add title, category, price, stock and description and Publish. ML approves every product before it shows publicly.',html:jump('seller.html','Open Brand Dashboard')+' '+jump('account.html?next=seller.html','Sign in',1)};
+ if(/kyc|verif|approval|approve|pending|how long.*(brand|seller)|documents?/.test(q))
+  return {text:'Brand verification: create a Brand / Business Owner account, complete the KYC form, and ML Super Admin reviews it. Approval stays locked until KYC is complete; once approved, that same account activates Brand Dashboard and product posting unlocks. Never send identity documents to a seller or on WhatsApp — only through the official verification form.',html:jump('sell.html','Complete verification')+' '+jump('seller.html','Check my status',1)};
+ if(/brand orders?|seller orders?|my orders.*(brand|seller)|earnings|sales dashboard/.test(q))
+  return {text:'Approved Brand Owners see only their own orders in Brand Dashboard and move each order through confirmed → packed → shipped → delivered. Earnings there show sales less the category commission.',html:jump('seller.html','Open Brand Dashboard')};
+ if(/commission|payout|pay ?out|when.*(paid|pay seller)|seller.*paid/.test(q)){
+  const list=Object.entries(rates).slice(0,8).map(([k,v])=>k+' '+v+'%').join(' · ');
+  return {text:'Commission is charged by category ('+list+'). With escrow, ML releases the seller’s money after the buyer confirms delivery; with direct payment the buyer pays the seller directly. Payout timing and method are confirmed with Customer Success — never pay a fee to “release” a payout.',html:jump('seller.html','Brand Dashboard')+' '+jump('faq.html','Seller FAQ',1)}}
+ if(/sell|seller|brand owner|business owner|open.*shop|register.*(shop|brand)|become.*vendor/.test(q))
+  return {text:'To sell: create an account and choose Brand / Business Owner (not Customer), complete KYC verification, and wait for ML approval. Your Brand Dashboard then activates on that same account so you can upload products with images and monitor only your own orders.',html:jump('account.html?mode=signup&type=brand&next=sell.html','Create Brand Owner account')+' '+jump('seller.html','Brand Dashboard',1)};
+ if(/account|sign in|log ?in|sign up|register|forgot|email confirm/.test(q))
+  return {text:'Create an account as Customer to buy, or Brand / Business Owner to sell. If you confirmed your email and landed on an error page, your account may already be verified — just sign in. Never share your password or OTP with anyone.',html:jump('account.html','My account')+' '+jump('account.html?mode=signup','Create account',1)};
+ if(/return|refund|exchange|dispute|damaged|wrong item|not received|complaint/.test(q))
+  return {text:'For returns, refunds or a dispute, keep the item and packaging, note your tracking number, and contact Customer Success promptly so we can check the order and escrow status. If you paid by escrow, do not confirm delivery until the issue is resolved.',html:jump('policies.html#returns','Returns policy')+' '+jump('track-order.html','Track order',1),handoff:true};
+ if(/track|order status|where is my order|eta|rider/.test(q))
+  return {text:'Track with your tracking number and phone number to see seller → ML hub → you, the delivery timeline, ETA and escrow status. When your order arrives, confirm receipt there to release escrow.',html:jump('track-order.html','Track my order')};
+ if(/escrow|direct payment|pay.*seller|payment method|paystack|card payment|bank transfer/.test(q))
+  return {text:'At checkout choose ML escrow (recommended — you pay ML and we release the money to the seller after delivery is confirmed) or pay the seller directly. Payment is in full; card payment is coming soon, so follow the transfer instructions shown at checkout and keep your receipt. Never pay extra fees outside checkout.',html:jump('checkout.html','Go to checkout')+' '+jump('faq.html','Payment FAQ',1)};
+ if(/cart|checkout|buy now|place.*order|how.*buy|order now/.test(q))
+  return {text:'Add items to cart (split by seller if you buy from more than one shop), then checkout in steps: details, delivery choice, escrow or direct payment, and place order. You will see the full total, including delivery, before you pay.',html:jump('cart.html','View cart')+' '+jump('shop.html','Continue shopping',1)};
+ if(/deliver|shipping|lagos|ogun|oyo|ondo|osun|ekiti|worldwide|outside nigeria/.test(q)){
+  const fees=deliveryFees();const st=Object.keys(fees).find(x=>q.includes(x.toLowerCase()));
+  return {text:(st?`ML Hairline delivery to ${st} is ${money(fees[st])}, shown at checkout before you pay. `:'')+'On ML Marketplace each order can use seller delivery or ML delivery, chosen at checkout with the fee shown before payment. Fees/timing for other states and worldwide are confirmed on WhatsApp before you pay.',html:jump('track-order.html','Track order')+' '+jump('faq.html','Delivery FAQ',1)}}
+ if(/currency|usd|dollar|ghs|cedi|exchange rate|naira/.test(q))
+  return {text:'Prices are based in Nigerian naira (₦). Use the ₦ / $ / GH₵ switcher to view converted prices at the live rate; checkout settlement is in naira by transfer until USD/GHS receiving is switched on.',html:jump('shop.html','Shop with prices')};
+ if(/polic|terms|privacy|faq|contact|about ml|who are you/.test(q))
+  return {text:'You can read our policies, terms and FAQs, or contact the team. ML Marketplace connects buyers with verified brands; ML Hairline is our official beauty store inside the marketplace.',html:jump('policies.html','Policies')+' '+jump('faq.html','FAQ',1)+' '+jump('contact.html','Contact',1)};
+ const catMap=[[/kid|toy|children/,'Kids & Toys'],[/\bbag|handbag|backpack/,'Bags'],[/cloth|dress|shirt|fashion/,'Clothes'],[/shoe|sneaker|sandal/,'Shoes'],[/phone|tablet|laptop|electronic|tv\b|computing/,'Phones & Electronics'],[/hair|wig|beauty|cosmetic/,'Beauty & Hair'],[/home|kitchen|furniture|appliance/,'Home'],[/grocer|food/,'Groceries'],[/baby/,'Baby Products'],[/sport|fitness|gym/,'Sports & Fitness'],[/car|automotive|auto part/,'Automotive']];
+ const catHit=catMap.find(([re])=>re.test(q));
+ const budget=q.match(/(\d+(?:\.\d+)?)\s*k\b/)||q.match(/(?:budget|under|below|max|₦|n)\s*([\d,]{4,})/);
+ if(budget||/recommend|suggest|which.*buy|choose for me|best.*(deal|price)/.test(q)){
+  const max=budget?(budget[0].includes('k')?parseFloat(budget[1])*1000:parseInt(budget[1].replace(/,/g,''))):Infinity;
+  let list=approvedProducts().filter(p=>eff(p.price,p.sale_price)<=max);
+  if(catHit)list=list.filter(p=>mcatOf(p)===catHit[1]);
+  if(/luxury/.test(q))list=list.filter(p=>/luxury/i.test(p.category||''));
+  if(/affordable|cheap/.test(q))list=list.filter(p=>/affordable/i.test(p.category||''));
+  if(!list.length)list=[...approvedProducts()].sort((a,b)=>eff(a.price,a.sale_price)-eff(b.price,b.sale_price));
+  return {text:(max===Infinity?'Here are popular picks. Tell me a category and budget (for example “shoes under 50k”) and I will narrow it down.':'Within '+moneyNGN(max)+(catHit?' in '+catHit[1]:'')+', these are your best options:'),html:assistProducts(list)+(catHit?'<p>'+jump('shop.html?mcat='+encodeURIComponent(catHit[1]),'See more '+catHit[1])+'</p>':'')};
+ }
+ if(/search|find|looking for|show me|shop|categor/.test(q)||catHit){
+  const term=(raw.match(/(?:search(?: for)?|find|looking for|show me)\s+(.+)/i)||[])[1];
+  if(term&&term.trim().length>1&&!/categor/.test(q))return {text:'Here is the shop filtered for “'+term.trim()+'”. Use category, price, seller and location filters to narrow it down.',html:jump('shop.html?q='+encodeURIComponent(term.trim()),'See results')};
+  if(catHit)return {text:'Shop '+catHit[1]+' from verified sellers, with escrow or direct payment and seller or ML delivery.',html:jump('shop.html?mcat='+encodeURIComponent(catHit[1]),'Shop '+catHit[1])+' '+jump('shop.html','All categories',1)};
+  return {text:'ML Marketplace categories include '+MCATS.slice(0,8).map(c=>c[0]).join(', ')+' and more. Tap Shop, then filter by category, price, seller or location — or tell me what you are looking for.',html:jump('shop.html','Shop all categories')};
+ }
+ if(/price|cost|how much|deal|discount|sale/.test(q))
+  return {text:'Current popular products with honest prices and red discount slash where a real sale price exists:',html:assistProducts(recommended(3))+'<p>'+jump('shop.html?sale=1','See deals')+'</p>'};
+ if(/hairline|official store|wig|unit|lace|bounce|braid/.test(q))
+  return {text:'ML Hairline is the official beauty store inside ML Marketplace — quality units with real photos, escrow or direct payment, and delivery fees shown at checkout.',html:jump('shop.html?mcat='+encodeURIComponent('Beauty & Hair'),'Shop Beauty & Hair')+' '+jump('collections.html','Hair collections',1)};
+ if(/human|agent|team|whatsapp|talk|call|help me/.test(q))
+  return {text:'Of course — our team can continue on WhatsApp with this conversation.',handoff:true};
+ if(/^(hello|hi|hey|good|please)\b/.test(q))
+  return {text:'Hello, welcome to ML Marketplace. I can help with shopping, recommendations, cart and checkout, escrow, delivery, tracking, returns, accounts, Brand Owner selling, KYC, product uploads, orders, commission, payout, currency and policies. What do you need?'};
+ return {text:'I can help with shopping and categories, recommendations, cart and checkout, escrow or direct payment, delivery, tracking, returns, accounts, selling as a Brand Owner, KYC, adding products, brand orders, commission, payout, currency and policies. Try one of the quick options, or our team on WhatsApp can take it from here.',handoff:true};
+};
 /* ---------- Routing ---------- */
 const origRenderPage=renderPage;
 renderPage=async function(){

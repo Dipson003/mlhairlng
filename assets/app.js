@@ -387,7 +387,7 @@ ML.qty=(i,d)=>{cart[i].q+=d;if(cart[i].q<1)cart.splice(i,1);saveCart();renderChr
 ML.remove=i=>{cart.splice(i,1);saveCart();renderChrome();ML.drawer(true);if(['cart','checkout'].includes(document.body.dataset.page))renderPage()};
 
 /* ---------- ML Assistant customer centre (Phase 1 smart FAQ/recommendations) ---------- */
-function assistantCfg(){return content().ml_assistant||{on:true,greeting:'Hello, welcome to ML Hairline. I can recommend a unit, explain escrow, delivery and prices — or connect you to our team on WhatsApp.',faqs:[]}}
+function assistantCfg(){return content().ml_assistant||{on:true,greeting:'Hello, welcome to ML Marketplace. Ask me about shopping, checkout, escrow, delivery, tracking, returns, your account, or selling as a Brand Owner — or I can connect you to our team on WhatsApp.',faqs:[]}}
 let assistLog=[];
 function assistProducts(list){return list.slice(0,3).map(p=>{const v=variantList(p)[0];const price=v?eff(v.price,v.sale):eff(p.price,p.sale_price),was=v?(+v.price||0):(+p.price||0);
  return `<div class="assist-prod"><img src="${esc((v&&v.image)||p.image_url||'')}" alt=""><span><b>${esc(p.name)}</b><small>${esc(p.category||'')}</small><span class="pricebox">${priceHTML(price,was)}</span></span><span class="assist-prod-actions"><a class="btn ghost sm" href="product.html?id=${encodeURIComponent(p.id)}">View</a><button class="btn sm" onclick="ML.add(${esc(JSON.stringify(String(p.id)))})">Add</button></span></div>`}).join('')}
@@ -424,8 +424,8 @@ ML.assistantOpen=()=>{
  box.innerHTML=`<div class="assist-scrim" onclick="ML.assistantClose()"></div><section class="assist-panel" role="dialog" aria-modal="true" aria-label="ML Assistant customer centre">
  <header class="assist-head">${logoMark()}<span><b>ML Assistant</b><small>Customer centre · replies instantly</small></span><button class="icon-btn" aria-label="Close assistant" onclick="ML.assistantClose()">✕</button></header>
  <div class="assist-body" id="assist-body"><div class="assist-msg bot">${esc(c.greeting||'Hello, welcome to ML Hairline. How can I help?')}</div></div>
- <div class="assist-chips">${['Recommend a wig','Prices','Escrow payment','Delivery','Track order','Talk to human'].map(x=>`<button type="button" onclick="ML.assistantAsk(${esc(JSON.stringify(x))})">${x}</button>`).join('')}</div>
- <form class="assist-form" id="assist-form"><input id="assist-q" placeholder="Ask about hair, budget, delivery…" aria-label="Ask ML Assistant" autocomplete="off" enterkeyhint="send"><button class="btn sm">Send</button></form></section>`;
+ <div class="assist-chips">${['Shop categories','Recommend for my budget','Cart & checkout','Escrow vs direct','Delivery options','Track order','Returns & refunds','My account','Sell as Brand Owner','KYC verification','Add product & images','Brand orders & earnings','Commission & payout','Currency & policies'].map(x=>`<button type="button" onclick="ML.assistantAsk(${esc(JSON.stringify(x))})">${x}</button>`).join('')}</div>
+ <form class="assist-form" id="assist-form"><input id="assist-q" placeholder="Ask about shopping, escrow, delivery, selling…" aria-label="Ask ML Assistant" autocomplete="off" enterkeyhint="send"><button class="btn sm">Send</button></form></section>`;
  box.classList.add('open');document.body.style.overflow='hidden';
  $('#assist-form').addEventListener('submit',e=>{e.preventDefault();const v=$('#assist-q').value.trim();if(v){$('#assist-q').value='';ML.assistantAsk(v)}});
  setTimeout(()=>{const i=$('#assist-q');if(i)i.focus()},60);
@@ -533,7 +533,7 @@ function pageProduct(){
  const imgs=[...new Set([v&&v.image,p.image_url,...(Array.isArray(p.images)?p.images:[])].filter(Boolean))];
  const main=imgs[Math.min(pdp.img,imgs.length-1)]||'';
  const related=DB.products.filter(x=>x.id!==p.id).slice(0,4);
- app().innerHTML=`<div class="wrap"><p class="mut small" style="padding-top:20px"><a href="index.html">Home</a> / <a href="shop.html">Shop</a> / ${esc(p.category||'')} / <b>${esc(p.name)}</b></p>
+ app().innerHTML=`<div class="wrap"><nav class="crumbs" aria-label="Breadcrumb" style="padding-top:20px"><a href="index.html">Home</a><span aria-hidden="true">/</span><a href="shop.html">Shop</a>${p.category?`<span aria-hidden="true">/</span><a href="shop.html?cat=${encodeURIComponent(p.category)}">${esc(p.category)}</a>`:''}<span aria-hidden="true">/</span><b aria-current="page">${esc(p.name)}</b></nav>
  <div class="pdp"><div class="gallery"><div class="main">${saleTag(price,was)}<img decoding="async" width="900" height="1200" src="${esc(main)}" alt="${esc(p.name)}"></div>
  <div class="thumbs">${imgs.map((im,i)=>`<button class="${i===pdp.img?'on':''}" aria-label="View photo ${i+1}" onclick="ML.pdpImg(${i})"><img src="${esc(im)}" alt=""></button>`).join('')}</div></div>
  <div><div class="mut">${esc(p.category||'')}</div><h1 style="font-size:clamp(2rem,4vw,3rem)">${esc(p.name)}</h1>
