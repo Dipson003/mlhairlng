@@ -286,19 +286,19 @@ ML.searchOpen=()=>{let box=$('#search-box');if(!box){box=document.createElement(
  box.innerHTML=`<div class="scrim" onclick="ML.searchClose()"></div><div class="search-sheet" role="dialog" aria-modal="true" aria-label="Search hair">
  <div class="search-head"><input id="ls-q" type="search" placeholder="Search hair, collections…" aria-label="Search products" autocomplete="off" enterkeyhint="search">
  <button class="icon-btn" aria-label="Close search" onclick="ML.searchClose()">✕</button></div>
- <div class="search-pop"><span class="mut small">Popular:</span>${['Bounce','Luxury','Braid','Affordable'].map(t=>`<button class="chip" onclick="ML.searchSet('${t}')">${t}</button>`).join('')}</div>
+ <div class="search-pop"><span class="mut small">Popular:</span>${['Bounce','Luxury','Braid','Affordable'].map(t=>`<button class="chip" onclick="ML.searchSet(${esc(JSON.stringify(t))})">${esc(t)}</button>`).join('')}</div>
  <div id="ls-results" class="search-results"></div></div>`;
  box.classList.add('open');document.body.style.overflow='hidden';
  const inp=$('#ls-q');inp.addEventListener('input',()=>ML.searchDraw(inp.value));ML.searchDraw('');inp.focus()};
 ML.searchSet=t=>{const i=$('#ls-q');if(i){i.value=t;ML.searchDraw(t);i.focus()}};
-ML.searchDraw=q=>{const box=$('#ls-results');if(!box)return;q=String(q||'').trim().toLowerCase();
+ML.searchDraw=qRaw=>{const box=$('#ls-results');if(!box)return;const qText=String(qRaw||'').trim();const q=qText.toLowerCase();
  const list=DB.products.filter(p=>!q||(p.name+' '+(p.category||'')+' '+(p.description||'')).toLowerCase().includes(q)).slice(0,8);
  box.innerHTML=list.length?list.map(p=>{const price=eff(p.price,p.sale_price),was=+p.price||0;
   return `<a class="search-item" href="product.html?id=${encodeURIComponent(p.id)}"><img loading="lazy" decoding="async" width="116" height="136" src="${esc(p.image_url||'')}" alt="">
   <span style="flex:1"><b>${esc(p.name)}</b><small class="mut">${esc(p.category||'')}</small></span>
   <span class="pricebox">${priceHTML(price,was)}</span></a>`}).join('')
   +`<p style="text-align:center"><a class="btn ghost sm" href="shop.html">View all hair</a></p>`
- :'<div class="empty"><p>No hair matches that search.</p></div>'};
+ :`<div class="empty"><p>No products match “${esc(qText)}”. Try another name or category.</p></div>`};
 ML.searchClose=()=>{const b=$('#search-box');if(b){b.classList.remove('open');b.innerHTML=''}document.body.style.overflow=''};
 function renderChrome(){
  const page=document.body.dataset.page;if(page==='admin')return;
@@ -353,7 +353,11 @@ function renderChrome(){
   try{await SB.insert('subscribers',{email:em});m.textContent='Subscribed — welcome to ML Hairline.';$('#nl-email').value=''}
   catch(ex){m.textContent=/duplicate|unique/i.test(ex.message)?'You are already subscribed.':'Sorry, we could not subscribe you right now.'}});
  let bn=$('#bottom-nav');if(!bn){bn=document.createElement('nav');bn.id='bottom-nav';bn.className='bottom-nav';bn.setAttribute('aria-label','Quick navigation');document.body.appendChild(bn)}
- bn.innerHTML=[['index.html','⌂','Home'],['shop.html','🛍','Shop'],['track-order.html','◎','Track'],['wishlist.html','♡','Wishlist'],['account.html','👤','Account']].map(x=>`<a class="${location.pathname.endsWith(x[0])||(x[0]==='index.html'&&/\/$/.test(location.pathname))?'on':''}" href="${x[0]}"><span>${x[1]}</span>${x[2]}</a>`).join('');
+ const navItems=[['index.html','⌂','Home'],['shop.html','🛍','Shop'],['track-order.html','◎','Track'],['wishlist.html','♡','Wishlist'],['account.html','👤','Account']];
+ const navLink=x=>`<a class="${location.pathname.endsWith(x[0])||(x[0]==='index.html'&&/\/$/.test(location.pathname))?'on':''}" href="${x[0]}"><span>${x[1]}</span>${x[2]}</a>`;
+ bn.innerHTML=navItems.slice(0,2).map(navLink).join('')
+  +(assistantCfg().on!==false?`<button type="button" class="assist-dock" aria-label="Open ML Assistant customer centre" onclick="ML.assistantOpen()"><span class="assist-dock-mark">${logoMark()}</span>Assistant</button>`:'')
+  +navItems.slice(2).map(navLink).join('');
  let dr=$('#cart-drawer');if(!dr){dr=document.createElement('div');dr.id='cart-drawer';dr.className='drawer';document.body.appendChild(dr)}
  dr.innerHTML=`<div class="scrim" onclick="ML.drawer(false)"></div><aside class="panel" aria-label="Cart">
  <div class="row"><h2 style="margin:0">Your cart</h2><button class="icon-btn" aria-label="Close cart" onclick="ML.drawer(false)">✕</button></div>
@@ -533,7 +537,7 @@ function pageProduct(){
  const imgs=[...new Set([v&&v.image,p.image_url,...(Array.isArray(p.images)?p.images:[])].filter(Boolean))];
  const main=imgs[Math.min(pdp.img,imgs.length-1)]||'';
  const related=DB.products.filter(x=>x.id!==p.id).slice(0,4);
- app().innerHTML=`<div class="wrap"><nav class="crumbs" aria-label="Breadcrumb" style="padding-top:20px"><a href="index.html">Home</a><span aria-hidden="true">/</span><a href="shop.html">Shop</a>${p.category?`<span aria-hidden="true">/</span><a href="shop.html?cat=${encodeURIComponent(p.category)}">${esc(p.category)}</a>`:''}<span aria-hidden="true">/</span><b aria-current="page">${esc(p.name)}</b></nav>
+ app().innerHTML=`<div class="wrap"><div style="padding-top:20px"><a class="btn ghost sm back-btn" href="shop.html">← Back to shop</a></div>
  <div class="pdp"><div class="gallery"><div class="main">${saleTag(price,was)}<img decoding="async" width="900" height="1200" src="${esc(main)}" alt="${esc(p.name)}"></div>
  <div class="thumbs">${imgs.map((im,i)=>`<button class="${i===pdp.img?'on':''}" aria-label="View photo ${i+1}" onclick="ML.pdpImg(${i})"><img src="${esc(im)}" alt=""></button>`).join('')}</div></div>
  <div><div class="mut">${esc(p.category||'')}</div><h1 style="font-size:clamp(2rem,4vw,3rem)">${esc(p.name)}</h1>
@@ -581,7 +585,8 @@ function pageWishlist(){
 }
 /* ---------- Checkout (pay in full) ---------- */
 const fmtDate=d=>new Date(d).toLocaleDateString('en-NG',{day:'numeric',month:'short',year:'numeric'});
-let co={state:'Ogun',method:'full',promo:null,profile:null,checked:false};
+let co={state:'Ogun',method:'full',promo:null,profile:null,checked:false,draft:{}};
+function captureCheckoutDraft(){const g=id=>{const el=document.getElementById(id);return el?el.value:undefined};['cn','cp','cci','ca','cno','promo'].forEach(id=>{const v=g(id);if(v!==undefined)co.draft[id]=v})}
 async function loadProfile(){const u=SB.user();if(!u){co.profile=null;return null}
  try{const r=await SB.select('profiles','select=*&id=eq.'+u.id);co.profile=(r&&r[0])||null}catch(e){co.profile=null}return co.profile}
 function deliveryFee(){const f=deliveryFees();return Object.prototype.hasOwnProperty.call(f,co.state)?+f[co.state]:null}
@@ -591,19 +596,21 @@ function promoDiscount(){if(!co.promo)return 0;const t=cartTotal();
 async function pageCheckout(){
  if(!cart.length){app().innerHTML='<div class="wrap"><div class="empty" style="margin-top:40px"><h3>Your cart is empty</h3><a class="btn" href="shop.html">Shop hair</a></div></div>';return}
  if(!co.checked){co.checked=true;await loadProfile()}
+ captureCheckoutDraft();
  const fees=deliveryFees();const states=[...Object.keys(fees),'Other state in Nigeria','Outside Nigeria'];
+ const draft=co.draft||{};
  const total=grandTotal();const user=SB.user();
  app().innerHTML=`<div class="wrap checkout-wrap"><div class="co-head"><div><div class="eyebrow">Secure checkout</div><h1>Checkout</h1><p class="lede">Guest checkout — no account needed to pay in full. ${user?'You are signed in.':'<a href="account.html" style="text-decoration:underline;font-weight:650">Sign in</a> for faster checkout.'}</p></div><span class="co-secure">🔒 Totals shown before you confirm</span></div>
  <ol class="co-steps" aria-label="Checkout steps"><li class="done"><span>✓</span>Cart</li><li class="on"><span>2</span>Details</li><li><span>3</span>Payment</li><li><span>4</span>Done</li></ol>
  <details class="co-summary-mobile"><summary>Order summary <b>${money(total)}</b></summary>${cartRows(false)}<div class="totals"><div class="row"><span>Subtotal</span><b>${money(cartTotal())}</b></div><div class="row"><span>Delivery</span><b>${deliveryFee()===null?'Confirmed on WhatsApp':money(deliveryFee())}</b></div><div class="row grand"><span>Total</span><span>${money(total)}</span></div></div></details>
  <div class="two-col co-grid"><form id="co-form" novalidate>
  <div class="panel-card co-card"><h3><span class="co-num">1</span> Contact & delivery details</h3>
- <div class="field"><label for="cn">Full name</label><input id="cn" autocomplete="name" required value="${esc((co.profile&&co.profile.full_name)||'')}"></div>
- <div class="field"><label for="cp">Phone / WhatsApp number</label><input id="cp" type="tel" inputmode="tel" autocomplete="tel" required value="${esc((co.profile&&co.profile.phone)||'')}"></div>
+ <div class="field"><label for="cn">Full name</label><input id="cn" autocomplete="name" required value="${esc(draft.cn!==undefined?draft.cn:((co.profile&&co.profile.full_name)||''))}"></div>
+ <div class="field"><label for="cp">Phone / WhatsApp number</label><input id="cp" type="tel" inputmode="tel" autocomplete="tel" required value="${esc(draft.cp!==undefined?draft.cp:((co.profile&&co.profile.phone)||''))}"></div>
  <div class="form-grid"><div class="field"><label for="cs">State</label><select id="cs">${states.map(s=>`<option ${s===co.state?'selected':''}>${esc(s)}</option>`).join('')}</select></div>
- <div class="field"><label for="cci">City / town</label><input id="cci" autocomplete="address-level2" required></div></div>
- <div class="field"><label for="ca">Delivery address</label><textarea id="ca" autocomplete="street-address" required></textarea></div>
- <div class="field"><label for="cno">Note (optional)</label><input id="cno" placeholder="Anything we should know?"></div></div>
+ <div class="field"><label for="cci">City / town</label><input id="cci" autocomplete="address-level2" required value="${esc(draft.cci||'')}"></div></div>
+ <div class="field"><label for="ca">Delivery address</label><textarea id="ca" autocomplete="street-address" required>${esc(draft.ca||'')}</textarea></div>
+ <div class="field"><label for="cno">Note (optional)</label><input id="cno" placeholder="Anything we should know?" value="${esc(draft.cno||'')}"></div></div>
  <div class="panel-card co-card" style="margin-top:20px"><h3><span class="co-num">2</span> Delivery method</h3>
  <label class="radio-card on"><input type="radio" name="dm" checked><span><b>Standard delivery to ${esc(co.state)}</b><br><span class="mut">${deliveryFee()===null?'Fee and timing confirmed on WhatsApp before you pay.':'Delivery fee '+money(deliveryFee())+' — shown in your total. Timing confirmed on WhatsApp.'}</span></span><b style="margin-left:auto">${deliveryFee()===null?'TBC':money(deliveryFee())}</b></label>
  <p class="mut small">Worldwide delivery available on request — confirmed on WhatsApp.</p></div>
@@ -615,7 +622,7 @@ async function pageCheckout(){
  <button class="btn wa" style="width:100%" type="submit" id="co-btn">Place order</button>
  </div></form>
  <aside class="panel-card co-summary"><h3>Order summary</h3>${curCode!=='NGN'?`<p class="note">Prices shown in ${curCode} at today's rate. Payment is settled in NGN (${moneyNGN(grandTotal())}) by bank transfer — USD/GHS payment coming soon.</p>`:''}${cartRows(false)}
- <div class="field" style="margin-top:16px"><label for="promo">Promo code</label><div style="display:flex;gap:8px"><input id="promo" placeholder="Code" autocomplete="off" autocapitalize="characters"><button type="button" class="btn ghost sm" id="promo-btn">Apply</button></div>
+ <div class="field" style="margin-top:16px"><label for="promo">Promo code</label><div style="display:flex;gap:8px"><input id="promo" placeholder="Code" autocomplete="off" autocapitalize="characters" value="${esc(draft.promo||'')}"><button type="button" class="btn ghost sm" id="promo-btn">Apply</button></div>
  ${co.promo?`<p class="inst-line">Promo ${esc(co.promo.code)} applied: −${money(promoDiscount())}</p>`:''}</div>
  <div class="totals"><div class="row"><span>Subtotal</span><b>${money(cartTotal())}</b></div>
  ${co.promo?`<div class="row"><span>Promo</span><b>−${money(promoDiscount())}</b></div>`:''}
