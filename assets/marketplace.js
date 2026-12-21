@@ -8,7 +8,7 @@
 try{localStorage.removeItem('ml_palette');document.documentElement.dataset.palette='royal';}catch(e){}
 const MCATS=[['Kids & Toys','🧸'],['Bags','👜'],['Clothes','👕'],['Shoes','👟'],['Phones & Electronics','📱'],['Beauty & Hair','💇🏾‍♀️'],['Home','🏠'],['Electronics','📺'],['Phones & Tablets','📱'],['Fashion','👗'],['Home & Kitchen','🍳'],['Appliances','🧊'],['Computing','💻'],['Sports & Fitness','🏋🏾'],['Baby Products','🍼'],['Groceries','🛒'],['Automotive','🚗'],['Other','✨']];
 const DEF_RATES={Electronics:5,'Phones & Tablets':5,'Phones & Electronics':5,Computing:5,'Home & Kitchen':8,Home:8,Appliances:8,Fashion:10,Clothes:10,Shoes:10,Bags:10,'Kids & Toys':8,'Beauty & Hair':10,'Sports & Fitness':8,'Baby Products':8,Groceries:5,Automotive:8,Other:8};
-let sellers=[],rates={...DEF_RATES},mktReady=false,sellerMe=null,mktError='',sellerError='';
+let sellers=[],rates={...DEF_RATES},mktReady=false,sellerMe=null,mktError='',sellerError='',brandBeginError='';
 const errText=e=>{const m=(e&&e.message)||String(e||'Unknown error');return /jwt|token.*expired|invalid.*token|not authenticated|sign in/i.test(m)?'Your login session expired. Sign in again with the same account, then retry.':m};
 const mcatOf=p=>{if(p.marketplace_category)return p.marketplace_category;const t=((p.category||'')+' '+(p.name||'')+' '+(p.description||'')).toLowerCase();
  if(/luxury|braid|affordable|bounce|hair|wig/.test(t))return 'Beauty & Hair';
@@ -38,6 +38,17 @@ async function loadMarketplace(){
  const saved=(settings().content||{}).marketplace_commission;if(saved&&typeof saved==='object')rates={...rates,...saved};
  if(SB.user()){try{await SB.ensureSession();const me=await SB.rpc('my_seller',{});sellerMe=Array.isArray(me)?me[0]:(me&&me.id?me:null);sellerError=''}catch(e){sellerMe=null;sellerError=errText(e)}}else sellerMe=null;
 }
+const isBrandAccount=()=>{const u=SB.user();const meta=(u&&u.user_metadata)||{};let saved='';try{saved=localStorage.getItem('ml_account_type')||''}catch(e){}return meta.account_type==='brand'||saved==='brand'||!!sellerMe};
+async function ensureBrandPending(){
+ const user=SB.user();if(!user||!isBrandAccount())return false;
+ if(sellerMe&&sellerMe.id){brandBeginError='';return true}
+ try{await SB.ensureSession();const meta=user.user_metadata||{};
+  const r=await SB.rpc('begin_brand_owner_registration',{p_shop_name:meta.shop_name||meta.full_name||null,p_owner_name:meta.full_name||null,p_phone:null});
+  const row=Array.isArray(r)?r[0]:r;if(row&&row.id)sellerMe={...sellerMe,...row};
+  brandBeginError='';try{localStorage.removeItem('ml_brand_begin_pending')}catch(e){}
+  await loadMarketplace();return !!(sellerMe&&sellerMe.id);
+ }catch(e){brandBeginError=errText(e);try{localStorage.setItem('ml_brand_begin_pending','1')}catch(x){}return false}
+}
 const origLoadData=loadData;
 loadData=async function(){await origLoadData();await loadMarketplace()};
 
@@ -64,15 +75,28 @@ pageHome=function(){
  const byViews=[...prods].sort((a,b)=>views(b)-views(a)||sold(b)-sold(a));
  const byPopular=[...prods].sort((a,b)=>sold(b)-sold(a)||(+b.rating||0)-(+a.rating||0)||views(b)-views(a));
  const inCat=c=>prods.filter(p=>mcatOf(p)===c||(c==='Phones & Electronics'&&['Electronics','Phones & Tablets','Computing'].includes(mcatOf(p)))||(c==='Home'&&['Home & Kitchen','Appliances'].includes(mcatOf(p)))||(c==='Clothes'&&mcatOf(p)==='Fashion'));
- const section=(title,sub,list,href)=>`<section class="block mkt-home-sec"><div class="sec-head"><div><div class="eyebrow">${esc(sub)}</div><h2>${esc(title)}</h2></div><a class="btn ghost sm" href="${href}">See all →</a></div>
-  ${list.length?`<div class="mkt-grid">${list.slice(0,12).map(mCard).join('')}</div>`:`<div class="empty mkt-empty-sec"><b>${esc(title)} listings coming soon</b><span>New listings are coming soon.</span><a class="btn sm" href="shop.html">Shop all</a></div>`}</section>`;
- const cats=[['Kids & Toys','🧸'],['Bags','👜'],['Clothes','👕'],['Shoes','👟'],['Phones & Electronics','📱'],['Beauty & Hair','💇🏾‍♀️'],['Home','🏠'],['Other','✨']];
+ let carSeq=0;
+ const section=(title,sub,list,href)=>{const id='car-'+(++carSeq);return `<section class="block mkt-home-sec"><div class="sec-head"><div><div class="eyebrow">${esc(sub)}</div><h2>${esc(title)}</h2></div><a class="btn ghost sm" href="${href}">See More →</a></div>
+  ${list.length?`<div class="mkt-carousel" data-carousel id="${id}"><button class="car-btn prev" type="button" aria-label="Previous ${esc(title)} products">‹</button><div class="car-viewport"><div class="car-track">${list.slice(0,16).map(x=>`<div class="car-item">${mCard(x)}</div>`).join('')}</div></div><button class="car-btn next" type="button" aria-label="Next ${esc(title)} products">›</button><div class="car-dots" aria-label="${esc(title)} carousel pages"></div></div>`
+  :`<div class="empty mkt-empty-sec"><b>${esc(title)} coming soon</b><span>Verified brands are adding goods here.</span><a class="btn sm" href="shop.html">Shop all</a></div>`}</section>`};
+ const cats=[['Kids & Toys','🧸','Play, learn & grow'],['Bags','👜','Everyday carry'],['Clothes','👕','Fresh fits'],['Shoes','👟','Step out'],['Phones & Electronics','📱','Gadgets & more'],['Beauty & Hair','💇🏾‍♀️','ML Hairline store'],['Home','🏠','Home essentials'],['Other','✨','Discover more']];
+ const heroGoods=prods.filter(p=>p.image_url).slice(0,8);
+ const heroSlides=heroGoods.length?heroGoods:[null];
  app().innerHTML=`
- <section class="mkt-home-top"><div class="wrap">
+ <section class="mkt-adv-hero"><div class="wrap">
   <form class="mkt-search mkt-home-search" onsubmit="event.preventDefault();location.href='shop.html?q='+encodeURIComponent(this.q.value)">
    <input name="q" type="search" placeholder="Search products, brands and shops…" aria-label="Search marketplace"><button class="btn" type="submit">Search</button></form>
-  <div class="mkt-promo"><b>ML Marketplace</b><span>Verified brands · Escrow or direct · Seller or ML delivery</span><a href="shop.html?sale=1">Shop deals →</a></div>
-  <nav class="mkt-catgrid" aria-label="Marketplace categories">${cats.map(c=>`<a href="shop.html?mcat=${encodeURIComponent(c[0])}"><span>${c[1]}</span><b>${esc(c[0])}</b><small>${inCat(c[0]).length} listings</small></a>`).join('')}</nav>
+  <div class="adv-hero" data-hero aria-label="Featured goods">
+   ${heroSlides.map((p,i)=>p?`<article class="adv-slide ${i===0?'on':''}" aria-hidden="${i===0?'false':'true'}">
+     <img src="${esc(p.image_url)}" alt="${esc(p.name)}" ${i?'loading="lazy"':''}>
+     <div class="adv-copy"><span class="adv-kicker">${esc(mcatOf(p))} · ${esc(sellerName(p))}</span>
+     <h1>${esc(p.name)}</h1><div class="adv-price">${priceHTML(eff(p.price,p.sale_price),+p.price||0)}</div>
+     <p>Verified brands · Escrow or direct · Seller or ML delivery</p>
+     <div class="buy-row"><a class="btn" href="product.html?id=${encodeURIComponent(p.id)}">Shop this item</a><a class="btn ghost adv-ghost" href="shop.html?sale=1">Shop deals</a></div></div>
+    </article>`:`<article class="adv-slide on"><div class="adv-copy"><span class="adv-kicker">ML Marketplace</span><h1>Shop verified brands.</h1><p>Escrow or direct payment. Seller or ML delivery.</p><a class="btn" href="shop.html">Shop now</a></div></article>`).join('')}
+   ${heroSlides.length>1?`<button class="car-btn hero-prev" type="button" aria-label="Previous featured product">‹</button><button class="car-btn hero-next" type="button" aria-label="Next featured product">›</button><div class="car-dots hero-dots"></div>`:''}
+  </div>
+  <nav class="mkt-catgrid mkt-catgrid-creative" aria-label="Marketplace categories">${cats.map((c,i)=>`<a class="cat-tile t${i%4}" href="shop.html?mcat=${encodeURIComponent(c[0])}"><span>${c[1]}</span><b>${esc(c[0])}</b><small>${inCat(c[0]).length?inCat(c[0]).length+' listing'+(inCat(c[0]).length===1?'':'s'):esc(c[2])}</small></a>`).join('')}</nav>
  </div></section>
  <div class="wrap">
   ${section('Most Viewed','Trending now',byViews,'shop.html?section=most-viewed')}
@@ -86,8 +110,42 @@ pageHome=function(){
   ${section('Home','Home & kitchen',inCat('Home'),'shop.html?mcat=Home')}
   <div class="trust trust-row"><span>✓ Strict-KYC sellers</span><span>✓ Escrow available</span><span>✓ Seller or ML delivery</span><span>✓ Track with map</span></div>
  </div>`;
- initMotion(document);
+ initHero();initCarousels();initMotion(document);
 };
+function initHero(){
+ const box=document.querySelector('[data-hero]');if(!box)return;
+ const slides=[...box.querySelectorAll('.adv-slide')];if(slides.length<2)return;
+ const dots=box.querySelector('.hero-dots');let i=0,timer=null,paused=false;
+ slides.forEach((_,k)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Featured product '+(k+1));b.onclick=()=>go(k);dots.appendChild(b)});
+ const go=n=>{i=((n%slides.length)+slides.length)%slides.length;slides.forEach((el,k)=>{el.classList.toggle('on',k===i);el.setAttribute('aria-hidden',k===i?'false':'true')});[...dots.children].forEach((el,k)=>el.classList.toggle('on',k===i))};
+ const auto=()=>{clearInterval(timer);if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;timer=setInterval(()=>{if(!paused&&!document.hidden)go(i+1)},5200)};
+ box.querySelector('.hero-prev').onclick=()=>{go(i-1);auto()};box.querySelector('.hero-next').onclick=()=>{go(i+1);auto()};
+ ['mouseenter','focusin','touchstart'].forEach(ev=>box.addEventListener(ev,()=>paused=true,{passive:true}));
+ ['mouseleave','focusout','touchend'].forEach(ev=>box.addEventListener(ev,()=>paused=false,{passive:true}));
+ let x0=null;box.addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});
+ box.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>42)go(i+(dx<0?1:-1));x0=null;auto()},{passive:true});
+ go(0);auto();
+}
+function initCarousels(){
+ document.querySelectorAll('[data-carousel]').forEach((box,seq)=>{
+  const track=box.querySelector('.car-track'),items=[...box.querySelectorAll('.car-item')],dots=box.querySelector('.car-dots');
+  let page=0,timer=null,paused=false;
+  const visible=()=>innerWidth<=640?2:4;
+  const pages=()=>Math.max(1,Math.ceil(items.length/visible()));
+  const drawDots=()=>{dots.innerHTML='';for(let k=0;k<pages();k++){const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Page '+(k+1));b.className=k===page?'on':'';b.onclick=()=>go(k);dots.appendChild(b)}};
+  const go=n=>{page=((n%pages())+pages())%pages();track.style.transform=`translateX(-${page*100}%)`;drawDots();
+   box.querySelector('.prev').disabled=pages()<2;box.querySelector('.next').disabled=pages()<2};
+  const auto=()=>{clearInterval(timer);if(pages()<2||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+   timer=setInterval(()=>{if(!paused&&!document.hidden)go(page+1)},4200+seq*350)};
+  box.querySelector('.prev').onclick=()=>{go(page-1);auto()};box.querySelector('.next').onclick=()=>{go(page+1);auto()};
+  ['mouseenter','focusin','touchstart'].forEach(ev=>box.addEventListener(ev,()=>paused=true,{passive:true}));
+  ['mouseleave','focusout','touchend'].forEach(ev=>box.addEventListener(ev,()=>paused=false,{passive:true}));
+  let x0=null;box.addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});
+  box.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>42)go(page+(dx<0?1:-1));x0=null;auto()},{passive:true});
+  addEventListener('resize',()=>go(Math.min(page,pages()-1)),{passive:true});
+  go(0);auto();
+ });
+}
 
 /* ---------- Shop ---------- */
 let mf={q:'',mcat:'All',cat:'All',min:'',max:'',seller:'All',loc:'All',cond:'All',brand:'',sale:false,stock:false,sort:'featured',section:''};
@@ -169,13 +227,16 @@ pageCart=function(){
 
 /* ---------- Sell / Brand Dashboard ---------- */
 function pendingSeller(){try{return JSON.parse(localStorage.getItem('ml_seller_pending')||'null')}catch(e){return null}}
-function pageSell(){
+async function pageSell(){
+ await ensureBrandPending();
  const user=SB.user();const pend=pendingSeller();const approved=sellerMe&&sellerMe.kyc_status==='approved';
  app().innerHTML=`<div class="wrap"><div style="padding-top:34px"><div class="eyebrow">Brand / Business Owner registration</div>
  <h1>Register your brand or business.</h1><p class="lede">Your seller shop is attached to your ML account. Approval activates <b>Brand Dashboard</b> for that same account and unlocks product posting.</p></div>
  <div class="trust trust-row"><span>1 · Create account / sign in</span><span>2 · Individual or company KYC</span><span>3 · ML approves</span><span>4 · Brand Dashboard + post products</span></div>
  ${approved?`<div class="panel-card verify-cta"><div><h3>✓ Seller approved — Brand Dashboard is active</h3><p class="mut">Sign in with this same account (${esc(user?user.email:'')}) to post products and monitor your orders.</p></div><a class="btn" href="seller.html">Open Brand Dashboard</a></div>`:''}
  ${sellerMe&&!approved?`<div class="panel-card"><h3>Application received: ${esc(sellerMe.shop_name||'Your shop')}</h3><p class="mut">Status: <b>${esc(sellerMe.kyc_status||'pending')}</b>. After ML approves it, this same account will open Brand Dashboard and product posting will unlock. You may update and resubmit below.</p><a class="btn ghost sm" href="seller.html">Check Brand Dashboard status</a></div>`:''}
+ ${sellerMe&&sellerMe.registration_stage==='account_created'?`<p class="mkt-note" role="status"><b>✓ Pending verification created.</b> ML Super Admin can now see your Brand Owner account in Verify Sellers & Products. Complete the KYC form below — approval unlocks after KYC is complete.</p>`:''}
+ ${brandBeginError?`<p class="note" role="alert"><b>Pending verification could not be created yet:</b> ${esc(brandBeginError)}<br>Complete and submit the KYC form below. If this keeps showing, ML needs to run the brand-verification SQL update, then sign in again.</p>`:''}
  ${sellerError?`<p class="note" role="alert">Could not load your seller application: ${esc(sellerError)}</p>`:''}
  <div class="two-col"><form id="sell-form" class="panel-card">
   <h3>Seller registration — strict KYC</h3>
@@ -265,7 +326,7 @@ async function pageSeller(){
   <p>Sign in with the <b>same account ML approved</b> to monitor your own products and orders.</p><a class="btn" href="account.html?next=seller.html">Sign in to Brand Dashboard</a> <a class="btn ghost" href="account.html?mode=signup&type=brand&next=sell.html">Create Brand Owner account</a>
   <a class="btn ghost" href="sell.html">Register my brand</a></div></div>`;return}
  app().innerHTML='<div class="wrap"><p class="mut" style="padding:40px 0">Loading Brand Dashboard…</p></div>';
- await loadMarketplace();
+ await loadMarketplace();await ensureBrandPending();
  let myProducts=[],myOrders=[];
  if(sellerMe&&sellerMe.id){
   try{myProducts=await SB.select('products','select=*&seller_id=eq.'+sellerMe.id+'&order=created_at.desc')}catch(e){}
@@ -277,7 +338,8 @@ async function pageSeller(){
  app().innerHTML=`<div class="wrap"><div style="padding-top:34px"><div class="eyebrow">Brand Dashboard</div>
  <h1>${esc(sellerMe?sellerMe.shop_name:'Your shop')}</h1>
  <p class="lede">KYC status: <b>${esc(isApproved?'✓ Verified / Approved':status)}</b>${isApproved?' — Brand Dashboard is active for '+esc(user.email||'this account')+'. Product posting is unlocked.':sellerMe?' — after ML approves this application, this same account activates and product posting unlocks.':''}
- ${!sellerMe?' <a href="sell.html"><b>Complete Brand Owner verification</b></a> to start selling.':''}</p></div>
+ ${!sellerMe||sellerMe.registration_stage==='account_created'?' <a href="sell.html"><b>Complete Brand Owner verification (KYC)</b></a> — your pending account is visible to ML; approval and product upload unlock after KYC + approval.':''}</p></div>
+ ${brandBeginError?`<p class="note" role="alert"><b>Pending verification could not be created yet:</b> ${esc(brandBeginError)} Complete KYC on the verification page; if it persists, ML needs to run the brand-verification SQL update.</p>`:''}
  ${sellerError?`<p class="note" role="alert">Could not load your seller status: ${esc(sellerError)} <a href="account.html?next=seller.html"><b>Sign in again</b></a></p>`:''}
  ${!mktReady?`<p class="note" role="alert">Marketplace seller service could not load${mktError?': '+esc(mktError):''}. Retry before assuming an application or product was submitted.</p>`:''}
  <div class="mkt-kpis">
@@ -499,7 +561,7 @@ async function adminMarketplace(sec){
   try{sellerRows=await SB.select('sellers','select=*&order=created_at.desc')}catch(e){loadErrors.push('Sellers: '+errText(e))}
   main.innerHTML=`<div class="admin-page-head"><div><div class="eyebrow">Super Admin</div><h1>Users board</h1><p class="mut">Monitor customers and sellers. Suspend a seller shop instantly.</p></div></div>${loadErrors.length?`<p class="note" role="alert">Could not load: ${esc(loadErrors.join(' · '))}</p>`:''}<p class="mut" id="admin-action-msg" role="alert"></p>
   <div class="panel-card table-wrap"><h3>Sellers</h3><table><thead><tr><th>Shop</th><th>Owner</th><th>Status</th><th></th></tr></thead><tbody>
-  ${sellerRows.map(x=>`<tr><td><b>${esc(x.shop_name||'')}</b><br><span class="mut small">${esc(x.category||'')} · ${esc(x.city||'')}, ${esc(x.state||'')}</span></td><td>${esc(x.owner_name||'')}<br><span class="mut small">${esc(x.phone||'')}</span></td><td><span class="pill">${esc(x.kyc_status||'pending')}</span></td>
+  ${sellerRows.map(x=>`<tr><td><b>${esc(x.shop_name||'')}</b><br><span class="mut small">${esc(x.category||'')} · ${esc(x.city||'')}, ${esc(x.state||'')}</span></td><td>${esc(x.owner_name||'')}<br><span class="mut small">${esc(x.phone||'')}</span></td><td><span class="pill">${esc(x.kyc_status||'pending')}</span>${x.registration_stage?`<br><span class="mut small">${esc(x.registration_stage==='account_created'?'KYC incomplete':'KYC complete')}</span>`:''}</td>
   <td>${x.kyc_status==='suspended'?`<button class="btn sm" onclick="ML.approveSeller('${esc(x.id)}','approved','users')">Reactivate</button>`:`<button class="btn ghost sm" onclick="ML.approveSeller('${esc(x.id)}','suspended','users')">Suspend</button>`}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">No sellers yet — run marketplace SQL and invite sellers to register.</td></tr>'}</tbody></table></div>
   <div class="panel-card table-wrap" style="margin-top:16px"><h3>Customers</h3><table><thead><tr><th>Name</th><th>Contact</th><th>Joined</th></tr></thead><tbody>
   ${users.map(u=>`<tr><td><b>${esc(u.full_name||'Customer')}</b></td><td>${esc(u.email||'')}<br><span class="mut small">${esc(u.phone||'')}</span></td><td>${u.created_at?esc(new Date(u.created_at).toLocaleDateString('en-NG')):''}</td></tr>`).join('')||'<tr><td colspan="3" class="mut">No customer profiles loaded.</td></tr>'}</tbody></table></div>`;
@@ -522,8 +584,9 @@ async function adminMarketplace(sec){
  <section class="block"><h2>1 · Verify people uploading products (strict KYC)</h2>
  ${pendingSellers.length?pendingSellers.map(x=>`<div class="panel-card mkt-order"><div class="row"><b>${esc(x.shop_name||'Shop')}</b><span class="pill warn">KYC pending</span></div>
   <div class="mut small">${esc(x.owner_name||'')} · ${esc(x.phone||'')} · ${esc(x.email||'')} · ${esc(x.category||'')} · ${esc(x.city||'')}, ${esc(x.state||'')}</div>
-  <div class="mut small">Type: <b>${x.cac_number?'Company / brand':'Individual'}</b> · Account: ${esc(x.email||'email not stored')}</div><div class="mut small">CAC: ${esc(x.cac_number||'not required for individual')} · ID: ${esc(x.id_type||'—')} ${x.id_number?'('+esc(String(x.id_number).slice(0,3))+'•••)':''} · Bank: ${esc(x.bank_name||'—')} · ${esc(x.bank_account_name||'—')}</div>
-  <div class="buy-row"><button class="btn sm" onclick="ML.approveSeller('${esc(x.id)}','approved')">✓ Approve & activate Brand Dashboard</button>
+  <div class="mut small">Type: <b>${x.cac_number?'Company / brand':'Individual'}</b> · Account: ${esc(x.email||'email not stored')}</div>
+  <div class="mut small">Registration: <b>${x.registration_stage==='account_created'?'Account created — KYC incomplete (approve locked)':x.registration_stage==='complete'?'KYC complete — ready to approve':'KYC submitted'}</b></div><div class="mut small">CAC: ${esc(x.cac_number||'not required for individual')} · ID: ${esc(x.id_type||'—')} ${x.id_number?'('+esc(String(x.id_number).slice(0,3))+'•••)':''} · Bank: ${esc(x.bank_name||'—')} · ${esc(x.bank_account_name||'—')}</div>
+  <div class="buy-row"><button class="btn sm" ${x.registration_stage==='account_created'?'disabled title="Brand owner must complete KYC first"':''} onclick="ML.approveSeller('${esc(x.id)}','approved')">${x.registration_stage==='account_created'?'🔒 Complete KYC before approval':'✓ Approve & activate Brand Dashboard'}</button>
   <button class="btn ghost sm" onclick="ML.approveSeller('${esc(x.id)}','rejected')">Reject</button>
   <button class="btn ghost sm" onclick="ML.approveSeller('${esc(x.id)}','suspended')">Suspend</button></div></div>`).join('')
   :'<div class="empty">No sellers waiting for KYC verification.</div>'}</section>
@@ -572,7 +635,7 @@ assistAnswer=function(qRaw){const q=String(qRaw||'').toLowerCase();
 const origRenderPage=renderPage;
 renderPage=async function(){
  const page=document.body.dataset.page;
- if(page==='sell'){pageSell();initMotion(document);return}
+ if(page==='sell'){await pageSell();initMotion(document);return}
  if(page==='seller'){await pageSeller();initMotion(document);return}
  await origRenderPage();
  if(page==='checkout'){injectCheckout();let n=0;const t=setInterval(()=>{injectCheckout();if($('#co-form')&&$('#co-form').dataset.mkt||++n>20)clearInterval(t)},300)}
@@ -582,5 +645,5 @@ renderPage=async function(){
 document.addEventListener('DOMContentLoaded',()=>{
  if(document.body.dataset.page==='admin'){setInterval(injectAdmin,700)}
 });
-window.MLMkt={loadMarketplace,cartGroups,rates:()=>rates,sellers:()=>sellers,ready:()=>mktReady};
+window.MLMkt={loadMarketplace,ensureBrandPending,cartGroups,rates:()=>rates,sellers:()=>sellers,sellerMe:()=>sellerMe,ready:()=>mktReady};
 })();

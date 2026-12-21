@@ -57,7 +57,7 @@ const SB={
  async auth(path,body){const r=await fetchT(CFG.supabaseUrl+'/auth/v1/'+path,{method:'POST',headers:{'apikey':CFG.supabaseKey,'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(d.msg||d.error_description||d.message||'Authentication failed');return d},
  async signIn(email,password){const d=await this.auth('token?grant_type=password',{email,password});localStorage.setItem('ml_session',JSON.stringify(d));return d},
- async signUp(email,password,name){const d=await this.auth('signup',{email,password,data:{full_name:name||''}});if(d.access_token)localStorage.setItem('ml_session',JSON.stringify(d));return d},
+ async signUp(email,password,name,meta){const d=await this.auth('signup',{email,password,data:Object.assign({full_name:name||''},meta||{})});if(d.access_token)localStorage.setItem('ml_session',JSON.stringify(d));return d},
  async signOut(){try{await this.req('/auth/v1/logout',{method:'POST'})}catch(e){}localStorage.removeItem('ml_session')},
  async ensureSession(){let s=this.session();if(!s||!s.access_token)return null;
   const exp=s.expires_at?+s.expires_at*1000:0;
@@ -681,11 +681,27 @@ async function pageAccount(){
   const setMode=m=>{mode=m;$('#tab-login').classList.toggle('on',m==='login');$('#tab-signup').classList.toggle('on',m==='signup');
    $('#name-field').style.display=m==='signup'?'block':'none';$('#type-field').style.display=m==='signup'?'block':'none';$('#auth-btn').textContent=m==='signup'?'Create account':'Sign in'};
   $('#tab-login').onclick=()=>setMode('login');$('#tab-signup').onclick=()=>setMode('signup');setMode(mode);
-  $('#auth-form').addEventListener('submit',async e=>{e.preventDefault();const err=$('#auth-err');err.textContent='';
-   try{if(mode==='login')await SB.signIn($('#ae').value.trim(),$('#ap').value);
-    else{const d=await SB.signUp($('#ae').value.trim(),$('#ap').value,$('#an').value.trim());
-     if(!d.access_token){err.style.color='var(--green2)';err.textContent='Account created — check your email to confirm it, then sign in with the same email and password to continue.';setMode('login');return}}
-    co.checked=false;const chosen=(document.querySelector('[name=acct-type]:checked')||{}).value;try{localStorage.setItem('ml_account_type',chosen||(brandFlow?'brand':'customer'))}catch(e){} if(mode==='signup'&&chosen==='brand'){location.href='sell.html';return} if(next){location.href=next;return}renderChrome();pageAccount();
+  $('#auth-form').addEventListener('submit',async e=>{e.preventDefault();const err=$('#auth-err');err.style.color='var(--danger)';err.textContent='';
+   const chosen=(document.querySelector('[name=acct-type]:checked')||{}).value||(brandFlow?'brand':'customer');
+   const beginBrand=async(name)=>{try{await SB.rpc('begin_brand_owner_registration',{p_shop_name:name||null,p_owner_name:name||null,p_phone:null});try{localStorage.removeItem('ml_brand_begin_pending')}catch(e){}return true}catch(e){try{localStorage.setItem('ml_brand_begin_pending','1')}catch(x){}return false}};
+   try{if(mode==='login'){await SB.signIn($('#ae').value.trim(),$('#ap').value);
+     const u=SB.user();const meta=(u&&u.user_metadata)||{};let saved='';try{saved=localStorage.getItem('ml_account_type')||''}catch(e){}
+     const isBrand=meta.account_type==='brand'||saved==='brand'||brandFlow;
+     co.checked=false;
+     if(isBrand){try{localStorage.setItem('ml_account_type','brand')}catch(e){}
+       const began=await beginBrand(meta.full_name||meta.shop_name||'');
+       let stage='',status='';try{const me=await SB.rpc('my_seller',{});const row=Array.isArray(me)?me[0]:me;stage=(row&&row.registration_stage)||'';status=(row&&row.kyc_status)||''}catch(e){}
+       if(next==='sell.html'||next==='seller.html'){location.href=next;return}
+       location.href=(status==='approved'||stage==='complete')?'seller.html':'sell.html';return}
+     if(next){location.href=next;return}renderChrome();pageAccount();return}
+    const name=$('#an').value.trim();
+    const d=await SB.signUp($('#ae').value.trim(),$('#ap').value,name,{account_type:chosen,shop_name:chosen==='brand'?name:undefined});
+    try{localStorage.setItem('ml_account_type',chosen)}catch(e){}
+    if(!d.access_token){if(chosen==='brand'){try{localStorage.setItem('ml_brand_begin_pending','1')}catch(e){}}
+     err.style.color='var(--green2)';err.textContent=chosen==='brand'?'Brand Owner account created — check your email to confirm it, then sign in with the same email and password. Your pending verification will appear for ML and you will finish KYC next.':'Account created — check your email to confirm it, then sign in with the same email and password to continue.';setMode('login');return}
+    co.checked=false;
+    if(chosen==='brand'){await beginBrand(name);location.href='sell.html';return}
+    if(next){location.href=next;return}renderChrome();pageAccount();
    }catch(ex){err.textContent=ex.message}});
   return;
  }
@@ -699,7 +715,7 @@ async function pageAccount(){
  <div class="stat-grid"><div class="stat"><span class="mut">Orders</span><b>${orders.length}</b></div>
  <div class="stat"><span class="mut">Balance remaining</span><b>${money(balance)}</b></div>
  <div class="stat"><span class="mut">Payment</span><b style="font-size:1.15rem">In full · Escrow or direct</b></div></div>
- <section class="block"><div class="panel-card"><h3>Brand / Business Owner</h3><p class="mut">Brand owners use this same account for their dashboard. After ML verification, product upload unlocks and you monitor only your own orders.</p><a class="btn sm" href="seller.html">Open Brand Dashboard</a> <a class="btn ghost sm" href="account.html?mode=signup&type=brand&next=sell.html">Register my brand</a></div></section><section class="block"><h2>My orders</h2>${orders.length?orders.map(o=>{
+ <section class="block"><div class="panel-card"><h3>Brand / Business Owner</h3><p class="mut">Brand owners use this same account for their dashboard. After ML verification, product upload unlocks and you monitor only your own orders.</p><a class="btn sm" href="seller.html">Open Brand Dashboard</a> <a class="btn ghost sm" href="sell.html">Register / complete brand verification</a></div></section><section class="block"><h2>My orders</h2>${orders.length?orders.map(o=>{
   const archived=o.kind==='instalment'||o.payment_method==='instalment';
   const pct=o.total?Math.min(100,Math.round((+o.paid||0)/o.total*100)):0;
   return `<div class="panel-card" style="margin-bottom:16px"><div class="row"><b>${esc(o.tracking_code||'Order')}</b><span class="pill">${esc(o.status||'received')}</span></div>
