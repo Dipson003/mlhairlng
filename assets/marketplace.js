@@ -102,7 +102,7 @@ pageHome=function(){
   <form class="mkt-search mkt-home-search" onsubmit="event.preventDefault();location.href='shop.html?q='+encodeURIComponent(this.q.value)">
    <input name="q" type="search" placeholder="Search products, brands and shops…" aria-label="Search marketplace"><button class="btn" type="submit">Search</button></form>
   <div class="adv-hero adv-hero-imgonly" data-hero aria-label="Featured goods">
-   ${heroSlides.map((h,i)=>`<a class="adv-slide ${i===0?'on':''}" href="${esc(h.href)}" aria-hidden="${i===0?'false':'true'}" ${i?'tabindex="-1"':''}><img src="${esc(h.src)}" alt="${esc(h.alt)}" ${i?'loading="lazy"':'fetchpriority="high"'} decoding="async"></a>`).join('')}
+   ${heroSlides.map((h,i)=>`<a class="adv-slide ${i===0?'on':''}" href="${esc(h.href)}" aria-hidden="${i===0?'false':'true'}" ${i?'tabindex="-1"':''}><img class="adv-slide-bg" src="${esc(h.src)}" alt="" aria-hidden="true" loading="lazy" decoding="async"><img class="adv-slide-img" src="${esc(h.src)}" alt="${esc(h.alt)}" ${i?'loading="lazy"':'fetchpriority="high"'} decoding="async"></a>`).join('')}
    ${heroSlides.length>1?`<button class="car-btn hero-prev" type="button" aria-label="Previous featured goods">‹</button><button class="car-btn hero-next" type="button" aria-label="Next featured goods">›</button><div class="car-dots hero-dots"></div>`:''}
   </div>
   <nav class="mkt-catgrid mkt-catgrid-photo" aria-label="Marketplace categories">${cats.map(c=>{const im=catImg(c);return `<a class="cat-photo-tile" href="shop.html?mcat=${encodeURIComponent(c)}"><span class="cat-photo"><img loading="lazy" decoding="async" src="${esc(im.src)}" alt="${im.example?'Example photo — ':''}${esc(c)}"${im.example?' title="Example photo"':''}></span><b>${esc(c)}</b></a>`}).join('')}</nav>

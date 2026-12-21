@@ -11,8 +11,8 @@ Previous version is preserved in Git history at commit `30c38ea0938b36d9eb1002a9
 
 ## Admin (owner only)
 **`admin.html`** — completely separate page, own login/layout, never linked from the store.
-Once GitHub Pages is enabled: `https://dipson003.github.io/mlhairlng/admin.html`
-Store: `https://dipson003.github.io/mlhairlng/`
+Vercel (auto-deploys from GitHub main; GitHub Pages kept as backup): `https://mlhairlng-market.vercel.app/admin.html`
+Store: `https://mlhairlng-market.vercel.app/`
 
 Log in with the owner Supabase account (must pass the `is_admin` database check).
 Admin covers: dashboard, products, categories, orders + status + WhatsApp, instalments

@@ -246,3 +246,18 @@ a:focus:not(:focus-visible),button:focus:not(:focus-visible),.card:focus:not(:fo
  .assist-chips{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding-bottom:12px}
  .assist-chips button{flex:0 0 auto}
 }
+
+/* ===== v19 compact mobile categories + taller full-picture hero (owner approved) ===== */
+.adv-hero-imgonly{aspect-ratio:4/3;max-height:860px;background:#eef2f8}
+.adv-hero-imgonly .adv-slide{overflow:hidden}
+.adv-hero-imgonly .adv-slide-bg{position:absolute;inset:-24px;width:calc(100% + 48px);height:calc(100% + 48px);object-fit:cover;filter:blur(22px) saturate(1.1);opacity:.55;transform:scale(1.05)}
+.adv-hero-imgonly .adv-slide-img{position:relative;z-index:1;width:100%;height:100%;object-fit:contain;object-position:center}
+@media(max-width:900px){.adv-hero-imgonly{aspect-ratio:1/1;max-height:none}}
+@media(max-width:640px){
+ .adv-hero-imgonly{aspect-ratio:7/10;border-radius:20px}
+ .mkt-catgrid-photo{grid-template-columns:repeat(4,1fr);gap:10px 8px;margin-top:14px}
+ .cat-photo-tile{gap:5px;min-width:0}
+ .cat-photo{border-radius:12px;aspect-ratio:1/1}
+ .cat-photo-tile b{font-size:.72rem;line-height:1.2;text-align:center;overflow-wrap:anywhere}
+ .browse-btn{min-height:38px;height:38px;padding:0 16px;font-size:.88rem}
+}
